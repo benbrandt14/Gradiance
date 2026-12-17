@@ -87,11 +87,62 @@ const PRELUDE: &str = r#"
 (define-syntax node (syntax-rules () [(_ rest ...) (%node (quote (rest ...)))]))
 (define-syntax gradiance (syntax-rules () [(_ ver forms ...) (begin (%clear) forms ...)]))
 (define (next n) (%next n))
+(define-syntax define-node
+  (syntax-rules ()
+    [(_ name (p ...) body ...)
+     (begin
+       (%defnode (quote name) (quote (p ...)) (quote (body ...)))
+       (define (name p ...)
+         (let ((start (%mark)))
+           (let ((r (begin body ...)))
+             (%instance (quote name) (list p ...) start)
+             r))))]))
 "#;
 
 impl Lisp {
     pub fn new(reg: Arc<Registry>) -> Lisp {
-        let mut engine = Engine::new();
+        Self::with_engine(reg, Engine::new())
+    }
+
+    /// Sandboxed engine (S-6): no file/process/net modules.
+    pub fn new_sandboxed(reg: Arc<Registry>) -> Lisp {
+        let mut l = Self::with_engine(reg, Engine::new_sandboxed());
+        // new_sandboxed leaves process spawning, stdin and sleep reachable; shadow them.
+        let _ = l.engine.compile_and_run_raw_program(r#"(define (command . x) (error! "denied")) (define (spawn-process . x) (error! "denied")) (define (time/sleep-ms . x) (error! "denied")) (define (read-line . x) (error! "denied")) (define (load . x) (error! "denied"))"#.to_string());
+        l
+    }
+
+    pub fn engine_mut(&mut self) -> &mut Engine {
+        &mut self.engine
+    }
+
+    /// Like `eval`, with a wall-clock budget enforced by a watchdog thread
+    /// calling the VM's ThreadStateController::interrupt (checked every instruction).
+    pub fn eval_budget(&mut self, session: &mut Session, origin: Origin, src: &str, budget: std::time::Duration) -> Result<String, String> {
+        let ctl = self.engine.get_thread_state_controller();
+        let done = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let d2 = done.clone();
+        let c2 = ctl.clone();
+        let h = std::thread::spawn(move || {
+            let t0 = std::time::Instant::now();
+            while t0.elapsed() < budget {
+                if d2.load(std::sync::atomic::Ordering::Relaxed) {
+                    return;
+                }
+                std::thread::sleep(std::time::Duration::from_micros(200));
+            }
+            if !d2.load(std::sync::atomic::Ordering::Relaxed) {
+                c2.interrupt();
+            }
+        });
+        let r = self.eval(session, origin, src);
+        done.store(true, std::sync::atomic::Ordering::Relaxed);
+        let _ = h.join();
+        ctl.resume();
+        r
+    }
+
+    pub fn with_engine(reg: Arc<Registry>, mut engine: Engine) -> Lisp {
         let staged: Arc<Mutex<Option<Staged>>> = Arc::new(Mutex::new(None));
         {
             let st = staged.clone();
@@ -131,6 +182,44 @@ impl Lisp {
                     s.doc.nodes.insert(id, n);
                 }
                 Ok(0.0)
+            });
+        }
+        {
+            let st = staged.clone();
+            engine.register_fn("%mark", move || -> Result<f64, String> {
+                let g = st.lock().map_err(|_| "poisoned".to_string())?;
+                Ok(g.as_ref().map(|s| s.doc.next_id as f64).unwrap_or(0.0))
+            });
+        }
+        {
+            let st = staged.clone();
+            engine.register_fn("%defnode", move |name: SteelVal, params: SteelVal, body: SteelVal| -> Result<f64, String> {
+                let mut g = st.lock().map_err(|_| "poisoned".to_string())?;
+                let s = g.as_mut().ok_or("no run")?;
+                let nm = steel_to_sexp(&name);
+                if let Some(n) = s.doc.nodes.values().find(|n| n.kind == "def" && n.get("name") == Some(&nm)) {
+                    return Ok(n.id as f64);
+                }
+                let id = s.doc.add("def", vec![("name", nm), ("params", steel_to_sexp(&params)), ("body", steel_to_sexp(&body))], Origin::Script);
+                Ok(id as f64)
+            });
+        }
+        {
+            let st = staged.clone();
+            engine.register_fn("%instance", move |name: SteelVal, args: SteelVal, start: SteelVal| -> Result<f64, String> {
+                let mut g = st.lock().map_err(|_| "poisoned".to_string())?;
+                let s = g.as_mut().ok_or("no run")?;
+                let nm = steel_to_sexp(&name);
+                let def = s.doc.nodes.values().find(|n| n.kind == "def" && n.get("name") == Some(&nm)).map(|n| n.id).ok_or("no def")?;
+                let lo = steel_to_sexp(&start).as_num().unwrap_or(0.0) as u64;
+                let hi = s.doc.next_id;
+                let inst = s.doc.add("instance", vec![("def", gradiance_doc::model::refv(def)), ("args", steel_to_sexp(&args))], Origin::Script);
+                for id in lo..hi {
+                    if s.doc.nodes.contains_key(&id) {
+                        let _ = s.doc.set(id, "from", gradiance_doc::model::refv(inst), Origin::Script);
+                    }
+                }
+                Ok(inst as f64)
             });
         }
         {

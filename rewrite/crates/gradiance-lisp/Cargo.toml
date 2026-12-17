@@ -8,3 +8,6 @@ publish.workspace = true
 steel-core = { workspace = true }
 gradiance-doc = { workspace = true }
 serde_json = { workspace = true }
+
+[dev-dependencies]
+gradiance-engine = { workspace = true }

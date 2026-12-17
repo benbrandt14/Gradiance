@@ -42,12 +42,12 @@ The full tables are in `docs/spike-results.md`.
 
 | spike | verdict | headline |
 |---|---|---|
-| S-1 planar drift | **fail (stacks)**, pass (drift) | Drift is within the threshold in every mode: 3.7e-9 m with LockedAxes, 2.4e-5 m with GenericJoint, against 1e-4 m. **Tilt fails everywhere**: 0.04° with LockedAxes, 1.2–5.2° with GenericJoint, against 0.01°. A 50-box stack collapses in every mode at both 60 and 120 Hz. Ten-box stacks stand with LockedAxes and fall with GenericJoint; friction is not the cause. |
+| S-1 planar drift | **fail (stacks), overturned by S-1b (solver iterations)** | Drift is within the threshold in every mode: 3.7e-9 m with LockedAxes, 2.4e-5 m with GenericJoint, against 1e-4 m. **Tilt fails everywhere**: 0.04° with LockedAxes, 1.2–5.2° with GenericJoint, against 0.01°. A 50-box stack collapses in every mode at both 60 and 120 Hz. Ten-box stacks stand with LockedAxes and fall with GenericJoint; friction is not the cause. |
 | S-2 depth bands | pass (semantics), **unclear (cost)** | Bands behave as specified: the adjacent band passes through and the overlapping band lands on A. With 2,000 bodies the hook costs 10–13 ms/step against 1.8–2.0 ms without it, from 2.5 M hook calls. Filtering also removes contacts, so the comparison is confounded, but interpenetrating filtered pairs being re-tested every step looks pathological. |
 | S-4 SolidCraft harvest | **works, but expensive** | `ui-kit` + `window-gpu` + `dynamics`: 305 crates, 380 s cold, 2.8 GB target, and the gallery runs on lavapipe. `viewport-gpu` pulls in solidcore (NURBS, cad-geom). SolidCraft pins rustc 1.99.1 against our 1.100.0, and its build pulls a wasm target. The spike UI therefore uses plain eframe, not the kit. |
 | S-5 determinism | pass | A continuous run, a restore mid-run and a fresh compile all give the same hash. Rapier 0.36.1's sets, broad phase and narrow phase are `Clone`, so a snapshot is just a clone. |
 | S-9 agent round trip | pass | Two independent MCP sessions give identical query answers and identical rollout hashes. **But** each envelope lists 67 assumed defaults, which is too many to be useful to an agent. |
-| K vs L agreement | **3.9× over band** | The four-bar made into bodies tracks its K trace to 1.97 mm against the plan's 0.5 mm, with gravity on. On the two-plane crank-slider the path deviation is 0.21 mm, but the L slider sweeps z 0.223–0.300 where the analytic range is 0.2–0.3. A **path** metric is blind to phase and amplitude error. |
+| K vs L agreement | **3.9× over band** (S-1b: Rapier impulse-joint error; multibody meets it) | The four-bar made into bodies tracks its K trace to 1.97 mm against the plan's 0.5 mm, with gravity on. On the two-plane crank-slider the path deviation is 0.21 mm, but the L slider sweeps z 0.223–0.300 where the analytic range is 0.2–0.3. A **path** metric is blind to phase and amplitude error. |
 | Scale | pass | 2,000 jointed bodies compile in 199 ms and step in 4.1–5.0 ms at 120 Hz. |
 | Synthesis | pass | The atlas builds in 63 ms. A query returns 8 candidates across the 3 families in 42–52 ms and recovers a four-bar at 0.0064 normalised error. |
 
@@ -79,20 +79,44 @@ The full tables are in `docs/spike-results.md`.
 | D9 | The spike UI is plain eframe, not the harvested kit. | S-4's cost (see above). | S-4 |
 | D10 | Steel has no budget, sandbox or wasm work. | It wasn't needed to expose the rest. Fuel or time limits for agent-submitted Lisp are still open. | agent safety |
 
+## Round 2: the spikes the first pass skipped
+
+The full write-ups are in `docs/spikes/`. Each was built as its own crate or example by a worker session.
+
+| spike | verdict | headline | write-up |
+|---|---|---|---|
+| S-1b stacks, multibody, energy, sizes, R oracle | **S-1 overturned: pass with settings** | The stack collapse was **solver setup**: default 4 iterations. LockedAxes with `num_solver_iterations = 8` holds 50 boxes for 60 s with out-of-plane drift and tilt **exactly 0**, at 0.07 ms/step. Stable height is about 6 × iterations. The GenericJoint plane collapses at **every** setting, even at 5 boxes. Rapier **does** merge every child of one anchor into a single multibody: 401 links at 197 ms/step, so use one anchor per chain. A multibody four-bar is 0.005–0.07 mm from the exact path; impulse joints are 0.3–2.3 mm. The R oracle (RK4 plus projection) has period error 4e-8 and **confirms the 1.97 mm K–L gap is Rapier's constraint error**, not the comparison. Impulse joints only lose energy (−13 % over 10 s at 60 Hz). Multibody energy oscillates by about 1 % without drift. Soft contact sinks everything by 69 µm whatever the size, so bodies under about 1 cm need substeps. | `S-1b.md` |
+| S-3 collider derivation | pass | earcut, then Hertel–Mehlhorn, then hull prisms. A 90-vertex holed gear rebuilds in 0.27 ms; 1,046 vertices take 8.4 ms. A drag costs 0.27/0.42 ms (p50/p99). Holes are real: a ball passes through. HM matches the exact area (IoU 1.0); VHACD gives IoU 0.71–0.93 at 13–192 ms, so **reject VHACD**. Contact feature ids map to profile edges only through a per-piece table, because HM diagonals are ghost faces. Exact mass matches the compound to 4e-5. | `S-3.md` |
+| S-6 Lisp runtime | mostly pass, two gaps | The 5,000-node print→read round trip is exact: 6.9 ms print, 12.4 ms read, 386 ms Steel re-eval. A 1,000-command batch takes 12.6 ms. An interrupt-based budget lands within 1 ms of a 100 ms deadline for pure loops. Applicable structs work (`#:prop:procedure`). steel-core **compiles** for wasm32, though the watchdog thread won't exist there. **Gaps:** `new_sandboxed` still allows `command`/`spawn-process`, so a denylist was added; builtins can't be interrupted (`range 1e8` allocates 3 GB). `define-node` works as a sketch: a `def` node, `instance` nodes, and `from` back-refs. Re-expansion ids are open. | `S-6.md` |
+| S-7 batch / world / fit | pass | 1,000 rollouts on 1 and 2 threads are bit-identical; 2 threads take 1.10 s. `enhanced-determinism` costs +8–20 %. Columnar publish at 50k bodies is 0.4–0.5 ms with flat copy-on-write; 1,024-row chunks are *worse* at 100 % dirty (2.6 ms). CMA-ES recovers hidden lengths to within 1 % on 10/10 seeds at a median 2.9k evals. | `S-7-S-9.md` |
+| S-8 signals | pass, apart from event timing | Recording 2,000 × 8 channels costs 0.21 ms/step with tiled staging; naive columns cost 0.62 ms. The contact relation costs 0.003 ms/step from collision events and equals the narrow phase every step. Backfill replay is **byte-identical** at 1.0× cost, including a logged drag. A 10⁷-sample M4 view takes 10 µs. Event localization reaches 2.5e-8 to 1.3e-6 s, limited by f32. | `S-8.md` |
+| S-9 Jansen / evolve / branches | evolve passes; **branch safety fails** | The perturbed Jansen leg is recovered on 5/5 seeds within 30 s, but needs a time budget rather than an eval cap. `trace` catches assembly loss but **silently flips branch** at a Grashof change point: both signs appear with `jumps = 0`. Unresolved: the dyad topology was reconstructed without checking it against the reference drawing, and the gait does not look like Jansen's. | `S-7-S-9.md` |
+
+### What round 2 changes in the plan
+
+- **DR-4 flips.** LockedAxes in an axis-aligned frame is the planar mechanism. A tilted plane family is **rebased** into its own axis-aligned frame instead of being constrained by a GenericJoint. GenericJoint planarity should be rejected (it can't hold 5 boxes). Defaults: 8 solver iterations, 1 PGS iteration (4 for tall stacks or tight linkages), `length_unit = 1`.
+- **Coordinate joints mean multibody, with one anchor per chain.** The plan's "may compile to a multibody" becomes the default for tree topology. Three caveats: zero Rapier's default 0.1 joint damping, align the joint frames at the authored pose, and close each loop with one impulse joint. A shared anchor merges every chain into one multibody and costs 1,000×.
+- **DR-15 bands.** The 0.5 mm K–L band holds only with multibody or 8+ iterations. The R oracle is cheap (about 150 lines), so keep it in CI and don't harvest SolidCraft `dynamics` for this.
+- **The S-8 event-time target becomes about 1e-5 s**, or the run store keeps f64 state.
+- **The recording budget is demand-driven by necessity.** Recording 2,000 × 8 channels for an hour would take 13.8 GB.
+- **`Trace` needs a branch-orientation invariant.** Sweeps flip silently today.
+- **Steel safety needs an allowlist engine** (start from `new_raw` and bind only what's needed) and allocation caps inside builtins. Interrupts alone are not enough. The browser needs a fuel counter, not a watchdog thread.
+- **Unify the world columns, but don't chunk them** at 50k bodies.
+
 ## Questions that need your intent
 
-These questions are how to refine the plan. Each one maps to a hurdle or decision above.
+Revised after round 2. The old questions on tilted planes and stacks are answered by measurement: rebase tilted planes, and use 8 iterations.
 
-1. **Is planar-on-tilted-planes a first-class feature?** If yes, S-1 says we need rotated-world plane families (each family simulated in its own axis-aligned frame, with coupling between families only through released bodies) or a Rapier fork. If no, tilted planes are kinematic-only (K), and L supports axis-aligned planes only.
-2. **Do stacks matter?** With LockedAxes a 50-box stack collapses but a 10-box stack stands. If "Algodoo-like piles" are core, the L rung needs solver tuning (iterations, stabilization) as a spike of its own, or a different engine for planar bodies (2D avian or Rapier2D per plane family, with 3D only for released bodies).
-3. **What does the document store as a body's pose: drawn or solved?** (Hurdle 5.) Options: (a) the drawn pose is authored and the closed pose is derived; (b) closing writes back with a tool origin (the spike's choice); (c) the drawn pose is a premise that a nogood can retract.
-4. **Skeleton vs bodies** (hurdle 6): is the skeleton a sketch that bodies replace, or the mechanism that bodies realise?
-5. **Should Lisp procedures survive in the graph?** (D4.) That is, should a `(four-bar …)` call stay editable as one thing?
-6. **What makes an assumption "material"?** (D8.) A proposal: a default is material if perturbing it changes the query result beyond a tolerance. That costs one extra evaluation per default, but S-2 and the scale numbers say we can afford it for K.
-7. **The K vs L agreement metric**: is it path deviation, phase-aligned deviation, or range of motion per joint? The plan's 0.5 mm band currently fails at 1.97 mm with gravity on, and the path metric hid a 10 % stroke error.
-8. **Mass on slabs** (hurdle 3): is authored mass a density × *band* volume, or a stated mass? The two give different L results today.
-9. **SolidCraft harvest scope**: take `ui-kit` alone (pure egui) and skip `window-gpu` and `viewport-gpu`? Or accept solidcore in the build and align the toolchains?
-10. **Agent Lisp safety**: fuel limits in Steel, or run agent Lisp as data only (the `data_only` reader that already exists) and let agents call ops through MCP alone?
+1. **Do you accept rebasing tilted plane families?** Each plane family simulates in its own axis-aligned frame, so bodies on non-parallel planes can only interact through released 3D bodies or joints. Two tilted planes cannot share contacts. Is that acceptable?
+2. **What does the document store as a body's pose: drawn or solved?** Options: (a) the drawn pose is authored and the closed pose is derived; (b) closing writes back with a tool origin (the spike's choice); (c) the drawn pose is a premise that a nogood can retract.
+3. **Skeleton vs bodies:** is the skeleton a sketch that bodies replace, or the mechanism that bodies realise?
+4. **Should procedures live in the graph?** S-6 shows `define-node` can keep a `(four-bar …)` call editable, but then expansions re-generate, and outside references into them can dangle. Do edits to an instance's internals detach it (like CAD "explode") or are they forbidden?
+5. **What makes an assumption "material"?** A proposal: a default is material if perturbing it changes the query result beyond a tolerance. That costs one extra K evaluation per default, which is affordable now that K curves cost about 10 µs.
+6. **The K vs L agreement metric:** path deviation plus a stroke/phase check? And is the band 0.5 mm with multibody (achievable) or looser for impulse loops?
+7. **Mass:** is it exact profile area × band thickness × density (S-3 shows this is cheap and matches)? That replaces the uniform-slab mass.
+8. **SolidCraft harvest scope:** take `ui-kit` alone, or accept solidcore in the build and align the toolchains?
+9. **Agent Lisp:** is agent-submitted Lisp allowed at all, given that builtins can't be interrupted? Or do agents only call ops through MCP (data-only), with Lisp reserved for the user?
+10. **Small parts:** under about 1 cm, the 69 µm contact sink is visible. Do you want substepping by default, or a per-scene "small parts" setting?
 
 ## Screenshots
 

@@ -1,0 +1,9 @@
+[package]
+name = "gradiance-collide"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+rapier3d = { workspace = true }
+earcutr = "=0.5.0"
