@@ -1,0 +1,29 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+rapier3d = "=0.36.1"
+steel-core = "=0.8.3"
+eframe = { version = "=0.37.0", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }
+egui = "=0.37.0"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+blake3 = "1"
+thiserror = "2"
+gradiance-doc = { path = "crates/gradiance-doc" }
+gradiance-kinematics = { path = "crates/gradiance-kinematics" }
+gradiance-sim = { path = "crates/gradiance-sim" }
+gradiance-lisp = { path = "crates/gradiance-lisp" }
+gradiance-engine = { path = "crates/gradiance-engine" }
+gradiance-agent = { path = "crates/gradiance-agent" }
+
+[profile.dev]
+opt-level = 1
+[profile.dev.package."*"]
+opt-level = 3

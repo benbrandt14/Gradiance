@@ -1,0 +1,197 @@
+//! Steel Lisp as the graph's text form and authoring language (DR-10).
+//!
+//! One run = one undo step: `%op` calls go to a staged document; on success
+//! the staged document commits through `Session::commit`. Verbs are generated
+//! from the registry (`(define (bar . args) (%op "bar" args))`), so a new op is
+//! a new verb with no edit here.
+//!
+//! The canonical save is *also* valid Steel: `gradiance` and `node` are
+//! macros that quote their bodies and hand the data to Rust. So the same text
+//! is read by the data-only reader (DR-13) and evaluated by Steel.
+
+use gradiance_doc::model::{Document, Origin};
+use gradiance_doc::ops::{Registry, Run, Session};
+use gradiance_doc::sexpr::{Sexp, read};
+use serde_json::Value as Json;
+use std::sync::{Arc, Mutex};
+use steel::rvals::SteelVal;
+use steel::steel_vm::engine::Engine;
+use steel::steel_vm::register_fn::RegisterFn;
+
+struct Staged {
+    doc: Document,
+    journal: Vec<Sexp>,
+    origin: Origin,
+}
+
+pub struct Lisp {
+    engine: Engine,
+    staged: Arc<Mutex<Option<Staged>>>,
+    reg: Arc<Registry>,
+}
+
+pub fn steel_to_sexp(v: &SteelVal) -> Sexp {
+    match v {
+        SteelVal::NumV(n) => Sexp::Num(*n),
+        SteelVal::IntV(i) => Sexp::Num(*i as f64),
+        SteelVal::BoolV(b) => Sexp::sym(if *b { "true" } else { "false" }),
+        SteelVal::StringV(s) => Sexp::Str(s.to_string()),
+        SteelVal::SymbolV(s) => Sexp::sym(s.as_ref()),
+        SteelVal::ListV(l) => Sexp::List(l.iter().map(steel_to_sexp).collect()),
+        SteelVal::VectorV(l) => Sexp::List(l.iter().map(steel_to_sexp).collect()),
+        other => {
+            // Rationals and anything else: fall back on the printed form.
+            let s = other.to_string();
+            s.parse::<f64>().map(Sexp::Num).unwrap_or_else(|_| {
+                if let Some((a, b)) = s.split_once('/')
+                    && let (Ok(a), Ok(b)) = (a.parse::<f64>(), b.parse::<f64>())
+                {
+                    return Sexp::Num(a / b);
+                }
+                Sexp::Str(s)
+            })
+        }
+    }
+}
+
+pub fn json_to_steel(v: &Json) -> SteelVal {
+    match v {
+        Json::Null => SteelVal::Void,
+        Json::Bool(b) => SteelVal::BoolV(*b),
+        Json::Number(n) => n.as_i64().map(|i| SteelVal::IntV(i as isize)).unwrap_or_else(|| SteelVal::NumV(n.as_f64().unwrap_or(f64::NAN))),
+        Json::String(s) => SteelVal::StringV(s.as_str().into()),
+        Json::Array(a) => SteelVal::ListV(a.iter().map(json_to_steel).collect()),
+        // Objects become association lists: ((key value) ...).
+        Json::Object(o) => SteelVal::ListV(o.iter().map(|(k, v)| SteelVal::ListV(vec![SteelVal::SymbolV(k.as_str().into()), json_to_steel(v)].into())).collect()),
+    }
+}
+
+/// Verbs whose names Steel already uses; they get a `g:` prefix instead of
+/// shadowing (FINDING: the vocabulary collides with Scheme's — `delete`,
+/// `set`, `trace`, `range` — so "Lisp verbs = op names" is not free).
+const RESERVED: &[&str] = &["delete", "set", "trace", "range", "check", "param"];
+
+pub fn verb_name(op: &str) -> String {
+    if RESERVED.contains(&op) { format!("g:{op}") } else { op.to_owned() }
+}
+
+const PRELUDE: &str = r#"
+(define (v . xs) (cons 'v xs))
+(define (box w h) (list 'box w h))
+(define (circle r) (list 'circle r))
+(define (capsule l r) (list 'capsule l r))
+(define (qty n u) (list 'qty n u))
+(define (deg x) (list 'deg x))
+(define (interval lo hi nominal) (list 'range lo hi nominal))
+(define (get key alist) (let ((hit (assoc key alist))) (if hit (cadr hit) #f)))
+(define-syntax node (syntax-rules () [(_ rest ...) (%node (quote (rest ...)))]))
+(define-syntax gradiance (syntax-rules () [(_ ver forms ...) (begin (%clear) forms ...)]))
+(define (next n) (%next n))
+"#;
+
+impl Lisp {
+    pub fn new(reg: Arc<Registry>) -> Lisp {
+        let mut engine = Engine::new();
+        let staged: Arc<Mutex<Option<Staged>>> = Arc::new(Mutex::new(None));
+        {
+            let st = staged.clone();
+            let reg2 = reg.clone();
+            let call = move |args: &[SteelVal]| -> steel::rvals::Result<SteelVal> {
+                let err = |m: String| steel::rerrs::SteelErr::new(steel::rerrs::ErrorKind::Generic, m);
+                let op = match args.first() {
+                    Some(SteelVal::StringV(s)) => s.to_string(),
+                    _ => return Err(err("%op: op name".into())),
+                };
+                let items: Vec<Sexp> = match args.get(1) {
+                    Some(SteelVal::ListV(l)) => l.iter().map(steel_to_sexp).collect(),
+                    _ => vec![],
+                };
+                let mut guard = st.lock().map_err(|_| err("poisoned".into()))?;
+                let s = guard.as_mut().ok_or_else(|| err("no run".into()))?;
+                let mut run = Run { staged: std::mem::take(&mut s.doc), origin: s.origin.clone(), reg: &reg2, journal: std::mem::take(&mut s.journal) };
+                let out = run.call(&op, &items);
+                s.doc = run.staged;
+                s.journal = run.journal;
+                out.map(|j| json_to_steel(&j)).map_err(|e| err(e.to_string()))
+            };
+            engine.register_value("%op", SteelVal::anonymous_boxed_function(Arc::new(call)));
+        }
+        {
+            let st = staged.clone();
+            engine.register_fn("%node", move |data: SteelVal| -> Result<f64, String> {
+                let s = steel_to_sexp(&data);
+                let mut items = vec![Sexp::sym("node")];
+                items.extend(s.as_list().unwrap_or(&[]).iter().cloned());
+                let text = format!("(gradiance 1 {})", Sexp::List(items));
+                let one = Document::read(&text).map_err(|e| e.to_string())?;
+                let mut g = st.lock().map_err(|_| "poisoned".to_string())?;
+                let s = g.as_mut().ok_or("no run")?;
+                for (id, n) in one.nodes {
+                    s.doc.next_id = s.doc.next_id.max(id + 1);
+                    s.doc.nodes.insert(id, n);
+                }
+                Ok(0.0)
+            });
+        }
+        {
+            let st = staged.clone();
+            engine.register_fn("%clear", move || -> Result<f64, String> {
+                let mut g = st.lock().map_err(|_| "poisoned".to_string())?;
+                let s = g.as_mut().ok_or("no run")?;
+                s.doc.nodes.clear();
+                Ok(0.0)
+            });
+        }
+        {
+            let st = staged.clone();
+            engine.register_fn("%next", move |n: SteelVal| -> Result<f64, String> {
+                let n = steel_to_sexp(&n).as_num().ok_or("next: number")?;
+                let mut g = st.lock().map_err(|_| "poisoned".to_string())?;
+                let s = g.as_mut().ok_or("no run")?;
+                s.doc.next_id = s.doc.next_id.max(n as u64);
+                Ok(n)
+            });
+        }
+        {
+            let st = staged.clone();
+            engine.register_fn("print-doc", move || -> Result<String, String> {
+                let g = st.lock().map_err(|_| "poisoned".to_string())?;
+                Ok(g.as_ref().map(|s| s.doc.print()).unwrap_or_default())
+            });
+        }
+        let _ = engine.compile_and_run_raw_program(PRELUDE.to_string());
+        let mut verbs = String::new();
+        for name in reg.ops.keys() {
+            verbs.push_str(&format!("(define ({} . args) (%op \"{}\" args))\n", verb_name(name), name));
+        }
+        let _ = engine.compile_and_run_raw_program(verbs);
+        Lisp { engine, staged, reg }
+    }
+
+    /// Evaluate `src` as one run: commits as one undo step, or not at all.
+    pub fn eval(&mut self, session: &mut Session, origin: Origin, src: &str) -> Result<String, String> {
+        if let Ok(mut g) = self.staged.lock() {
+            *g = Some(Staged { doc: (*session.doc).clone(), journal: vec![], origin });
+        }
+        let out = self.engine.compile_and_run_raw_program(src.to_string());
+        let staged = self.staged.lock().ok().and_then(|mut g| g.take());
+        match out {
+            Ok(vals) => {
+                if let Some(s) = staged {
+                    session.commit(s.doc, s.journal);
+                }
+                Ok(vals.last().filter(|v| !matches!(v, SteelVal::Void)).map(|v| v.to_string()).unwrap_or_default())
+            }
+            Err(e) => Err(e.to_string()),
+        }
+    }
+
+    pub fn registry(&self) -> &Registry {
+        &self.reg
+    }
+}
+
+/// Is a form data-only (readable by the non-Steel reader)?
+pub fn data_only(src: &str) -> bool {
+    read(src).is_ok()
+}
