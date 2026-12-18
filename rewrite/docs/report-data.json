@@ -1,0 +1,912 @@
+{
+ "crates": [
+  {
+   "crate": "gradiance-doc",
+   "src_loc": 1290,
+   "examples_loc": 0,
+   "tests_loc": 0,
+   "test_fns": 1,
+   "deps_unique": 26
+  },
+  {
+   "crate": "gradiance-kinematics",
+   "src_loc": 1070,
+   "examples_loc": 0,
+   "tests_loc": 0,
+   "test_fns": 3,
+   "deps_unique": 10
+  },
+  {
+   "crate": "gradiance-sim",
+   "src_loc": 998,
+   "examples_loc": 0,
+   "tests_loc": 0,
+   "test_fns": 0,
+   "deps_unique": 79
+  },
+  {
+   "crate": "gradiance-engine",
+   "src_loc": 892,
+   "examples_loc": 610,
+   "tests_loc": 0,
+   "test_fns": 0,
+   "deps_unique": 83
+  },
+  {
+   "crate": "gradiance-lisp",
+   "src_loc": 317,
+   "examples_loc": 198,
+   "tests_loc": 94,
+   "test_fns": 3,
+   "deps_unique": 212
+  },
+  {
+   "crate": "gradiance-agent (gx)",
+   "src_loc": 211,
+   "examples_loc": 0,
+   "tests_loc": 0,
+   "test_fns": 0,
+   "deps_unique": 213
+  },
+  {
+   "crate": "gradiance-app (gradiance-spike)",
+   "src_loc": 1579,
+   "examples_loc": 0,
+   "tests_loc": 0,
+   "test_fns": 0,
+   "deps_unique": 335
+  },
+  {
+   "crate": "gradiance-collide",
+   "src_loc": 196,
+   "examples_loc": 162,
+   "tests_loc": 0,
+   "test_fns": 0,
+   "deps_unique": 62
+  },
+  {
+   "crate": "gradiance-series",
+   "src_loc": 307,
+   "examples_loc": 213,
+   "tests_loc": 0,
+   "test_fns": 0,
+   "deps_unique": 60
+  },
+  {
+   "crate": "gradiance-studies",
+   "src_loc": 210,
+   "examples_loc": 259,
+   "tests_loc": 0,
+   "test_fns": 0,
+   "deps_unique": 92
+  },
+  {
+   "crate": "gradiance-s1",
+   "src_loc": 45,
+   "examples_loc": 810,
+   "tests_loc": 0,
+   "test_fns": 0,
+   "deps_unique": 64
+  },
+  {
+   "crate": "gradiance-frames",
+   "src_loc": 1,
+   "examples_loc": 555,
+   "tests_loc": 0,
+   "test_fns": 0,
+   "deps_unique": 60
+  },
+  {
+   "crate": "steel-wasm-probe",
+   "src_loc": 1,
+   "examples_loc": 0,
+   "tests_loc": 0,
+   "test_fns": 0,
+   "deps_unique": 161
+  }
+ ],
+ "crate_totals": {
+  "src": 7117,
+  "examples": 2807,
+  "tests": 94,
+  "test_fns": 7
+ },
+ "ops": {
+  "total": 26,
+  "edit": 18,
+  "query": 8,
+  "source": "gx ops from dev build of current source (stale release gx listed 25: 18 edit + 7 query)"
+ },
+ "binaries_bytes": {
+  "gx": 12997888,
+  "gradiance_spike": 24663440,
+  "gx_previous": 12863320,
+  "gradiance_spike_previous": 24251840,
+  "note": "release, rebuilt this run; previous = stale binaries of 03:22"
+ },
+ "tests": [
+  {
+   "crate": "gradiance-doc",
+   "passed": 1,
+   "failed": 0,
+   "wall_s": 2.9
+  },
+  {
+   "crate": "gradiance-kinematics",
+   "passed": 3,
+   "failed": 0,
+   "wall_s": 0.28
+  },
+  {
+   "crate": "gradiance-lisp",
+   "passed": 3,
+   "failed": 0,
+   "wall_s": 0.9
+  },
+  {
+   "crate": "all other rewrite crates",
+   "passed": 0,
+   "failed": 0,
+   "wall_s": null,
+   "note": "no test functions (verified by grep); not run"
+  }
+ ],
+ "spike_runs": [
+  {
+   "spike": "S-1",
+   "criterion": "50-box stack, XY LockedAxes @60 Hz: out-of-plane drift / tilt / stack",
+   "threshold": "drift<=1e-4 m, tilt<=0.01 deg, stands",
+   "measured": "2.24e-10 m / 0.0396 deg / collapsed (dy -4.90)",
+   "verdict": "drift pass; tilt FAIL; stack FAIL",
+   "previous": "3.73e-9 m / 0.0396 deg / collapsed (dy -12.44)"
+  },
+  {
+   "spike": "S-1",
+   "criterion": "XY GenericJoint @60 Hz",
+   "threshold": "same",
+   "measured": "2.24e-10 m / 0.2819 deg / standing (dy -0.44)",
+   "verdict": "drift pass; tilt FAIL; stack stands",
+   "previous": "2.44e-5 m / 5.2372 deg / collapsed"
+  },
+  {
+   "spike": "S-1",
+   "criterion": "30 deg tilted GenericJoint @60 Hz",
+   "threshold": "same",
+   "measured": "5.25e-3 m / 17.78 deg / collapsed",
+   "verdict": "FAIL (drift, tilt, stack)",
+   "previous": "2.35e-5 m / 1.8605 deg / collapsed"
+  },
+  {
+   "spike": "S-1",
+   "criterion": "XY LockedAxes @120 Hz",
+   "threshold": "same",
+   "measured": "2.24e-10 m / 0.0198 deg / standing (dy -0.42)",
+   "verdict": "drift pass; tilt FAIL; stack stands",
+   "previous": "3.73e-9 m / 0.0396 deg / collapsed"
+  },
+  {
+   "spike": "S-1",
+   "criterion": "30 deg tilted GenericJoint @120 Hz",
+   "threshold": "same",
+   "measured": "8.51e-4 m / 4.23 deg / standing (dy -0.48)",
+   "verdict": "FAIL (drift, tilt)",
+   "previous": "3.51e-6 m / 1.1813 deg / collapsed"
+  },
+  {
+   "spike": "S-1b Q1",
+   "criterion": "LockedAxes iters4 pgs4, n=50, 60 s",
+   "threshold": "stands, no tilt",
+   "measured": "dy -0.4249, z drift 0, PASS (106/106 Q1 rows identical to doc except ms/step)",
+   "verdict": "pass",
+   "previous": "identical"
+  },
+  {
+   "spike": "S-1b Q1",
+   "criterion": "LockedAxes iters4 pgs1 default, n=50",
+   "threshold": "stands",
+   "measured": "collapsed",
+   "verdict": "fail (default settings)",
+   "previous": "collapsed"
+  },
+  {
+   "spike": "S-1b Q1",
+   "criterion": "GenericJoint-to-anchor defaults, n=50",
+   "threshold": "stands",
+   "measured": "collapsed, tilt 12.63 deg",
+   "verdict": "fail",
+   "previous": "identical"
+  },
+  {
+   "spike": "S-1b Q2/Q5",
+   "criterion": "four-bar P deviation, Multibody 60 Hz 4/1 (no gravity) mm",
+   "threshold": "band 0.5 mm",
+   "measured": "0.0720 (Imp3d 2.2739)",
+   "verdict": "pass",
+   "previous": "0.0719 (Imp3d 2.2739)"
+  },
+  {
+   "spike": "S-1b Q2/Q5",
+   "criterion": "four-bar P deviation, Multibody 120 Hz 8/1 (no gravity) mm",
+   "threshold": "band 0.5 mm",
+   "measured": "0.0050 (Imp3d 0.4576)",
+   "verdict": "pass",
+   "previous": "0.0046 (Imp3d 0.4576)"
+  },
+  {
+   "spike": "S-1b all",
+   "criterion": "208 table rows, 135 s wall (contended)",
+   "threshold": "-",
+   "measured": "all non-timing cells equal doc except 3 Multibody P-deviation cells at the 4th decimal (0.0719->0.0720, 0.0046->0.0050, 0.0085->0.0086)",
+   "verdict": "reproduced",
+   "previous": "-"
+  },
+  {
+   "spike": "S-2",
+   "criterion": "adjacent band passes / overlapping lands on A",
+   "threshold": "y=0.05 / 0.15",
+   "measured": "0.050 / 0.150",
+   "verdict": "pass",
+   "previous": "0.050 / 0.150"
+  },
+  {
+   "spike": "S-2",
+   "criterion": "hook share of step, 2,000 boxes, 7 bands, 120 steps",
+   "threshold": "<=5 %",
+   "measured": "hook 18.74-20.95 ms/step vs none 10.32-11.66 (45 %), 2.36 M hook calls",
+   "verdict": "FAIL (confounded)",
+   "previous": "hook 10.18 vs none 1.79 ms (82 %), 2.47 M calls; S-11 doc: hook 19.9 vs none 11.2"
+  },
+  {
+   "spike": "S-5",
+   "criterion": "snapshot determinism hash (continuous / restore / fresh)",
+   "threshold": "bit-identical",
+   "measured": "ed91946f3aea478a x3",
+   "verdict": "pass",
+   "previous": "0a5fa6f153f2652e x3 (hash differs: scene changed since, but equality holds)"
+  },
+  {
+   "spike": "K vs L",
+   "criterion": "four-bar bodies, coupler path max dev from K trace, 3 s",
+   "threshold": "<=0.5 mm",
+   "measured": "0.27 mm (multibody default)",
+   "verdict": "pass",
+   "previous": "1.97 mm in doc (slab, impulse); 0.87 mm (S-11), 0.273 (S-12)"
+  },
+  {
+   "spike": "Scale",
+   "criterion": "2,000 jointed bodies (200 ten-link chains), step @120 Hz; 2 steps/frame vs 16.7 ms",
+   "threshold": "60 fps",
+   "measured": "13.58 ms (re-run 14.39 ms), compile 179/171 ms; 2 steps = 27-29 ms",
+   "verdict": "FAIL (regressed; confirmed on re-run)",
+   "previous": "4.11 ms, compile 199 ms, 8.2 ms/frame (changes since: true-depth prisms S-11, multibody default S-12; cause not investigated)"
+  },
+  {
+   "spike": "S-11",
+   "criterion": "mass vs density*exact volume: box / circle / capsule",
+   "threshold": "<=1 %",
+   "measured": "0.00 % / 0.00 % / -0.22 %",
+   "verdict": "pass",
+   "previous": "same"
+  },
+  {
+   "spike": "S-11",
+   "criterion": "filter cost 2,000 bodies, overlapping bands: groups / hook / none ms/step",
+   "threshold": "groups ~ none",
+   "measured": "11.94 / 18.74 / 11.62",
+   "verdict": "pass (groups free, hook +7 ms)",
+   "previous": "12.2 / 19.9 / 11.2"
+  },
+  {
+   "spike": "S-11",
+   "criterion": "filter cost, 7 touching bands: groups / hook / none",
+   "threshold": "-",
+   "measured": "9.72 / 14.35 / 14.64 (groups use 7 bits)",
+   "verdict": "pass",
+   "previous": "8.9 / 17.4 / 16.9"
+  },
+  {
+   "spike": "S-11",
+   "criterion": "K vs L four-bar (verify-trace)",
+   "threshold": "<=0.5 mm",
+   "measured": "0.27 mm",
+   "verdict": "pass",
+   "previous": "0.87 mm (S-11 doc)"
+  },
+  {
+   "spike": "S-11",
+   "criterion": "10 s rollouts no NaN: pendulum/nested/cross/globe drift m; tilt deg",
+   "threshold": "no NaN",
+   "measured": "2.1e-9/8.1e-6/8.6e-9/5.0e-5 (rollout metric; globe 4.0e-4 radial in s11 report); tilt 0.028-0.77",
+   "verdict": "pass",
+   "previous": "8e-6 nested, 8.6e-9 cross, 3.0e-4 globe, 2e-10 pendulum"
+  },
+  {
+   "spike": "S-11",
+   "criterion": "spring oscillator energy error max|E/E0-1| (implicit, 60/120/240/960 Hz, iters 4)",
+   "threshold": "bounded",
+   "measured": "3.6e-2 / 8.8e-3 / 2.2e-3 / 1.6e-4",
+   "verdict": "pass",
+   "previous": "60 Hz 3.6 %, 120 Hz 0.88 %, 240 Hz 0.22 % (S-12 doc)"
+  },
+  {
+   "spike": "S-11",
+   "criterion": "sphere frame 30 colliding bodies: impulse / multibody radial drift, tilt, ms/step",
+   "threshold": "-",
+   "measured": "2.19e-3 m, 5.28 deg, 0.108 / 2.86e-5 m, 0.61 deg, 4.74",
+   "verdict": "pass-with-change (impulse default)",
+   "previous": "2.2e-3 m, 5.3 deg, 0.11 / 2.9e-5, 0.6, 5.1"
+  },
+  {
+   "spike": "S-12",
+   "criterion": "branch safety: silent flips over crank sweep 2.30-2.70",
+   "threshold": "0",
+   "measured": "0 silent; flagged 42; flips reported at 2.495 and 2.500; 1 false positive (2.495)",
+   "verdict": "pass",
+   "previous": "0 silent, 42 flagged, 1 false positive (doc)"
+  },
+  {
+   "spike": "S-12",
+   "criterion": "K vs L four-bar multibody=1 @120 Hz 4/1 | impulse",
+   "threshold": "<=0.5 mm",
+   "measured": "0.273 mm | 0.870 mm",
+   "verdict": "pass",
+   "previous": "0.273 | 0.870"
+  },
+  {
+   "spike": "S-12",
+   "criterion": "multibody cost, 5-body linkage ms/step (impulse | multibody)",
+   "threshold": "-",
+   "measured": "0.0134 | 0.0417",
+   "verdict": "pass",
+   "previous": "0.013-0.016 | 0.042-0.053"
+  },
+  {
+   "spike": "S-12",
+   "criterion": "pin gap max (mm) impulse | multibody",
+   "threshold": "-",
+   "measured": "1.246 | 0.078",
+   "verdict": "pass",
+   "previous": "1.246 | 0.078"
+  },
+  {
+   "spike": "S-12",
+   "criterion": "spring implicit 60 Hz iters 8 max|E/E0-1| (explicit)",
+   "threshold": "bounded",
+   "measured": "3.60e-2 (explicit 2.2e5)",
+   "verdict": "pass",
+   "previous": "3.6 % (x2.2e5)"
+  },
+  {
+   "spike": "S-12",
+   "criterion": "material assumptions: four-bar skeleton trace/K kept of all",
+   "threshold": "-",
+   "measured": "3 of 8 material, 5 immaterial (13 ms, 17 evals); bodies trace/K 24 of 67 material, 12 unchecked (4216 ms, 94 evals)",
+   "verdict": "pass-with-caveat (bodies query slow)",
+   "previous": "same table in doc not re-checked cell by cell"
+  },
+  {
+   "spike": "S-3",
+   "criterion": "rebuild 90 flat verts",
+   "threshold": "<16 ms",
+   "measured": "0.33 ms (re-run not needed; +22 %)",
+   "verdict": "pass",
+   "previous": "0.27 ms"
+  },
+  {
+   "spike": "S-3",
+   "criterion": "rebuild 1046 flat verts",
+   "threshold": "<16 ms",
+   "measured": "9.17 ms (hull 6.2, HM 2.5)",
+   "verdict": "pass",
+   "previous": "8.4 ms"
+  },
+  {
+   "spike": "S-3",
+   "criterion": "drag p50/p99 1046 flat",
+   "threshold": "<16 ms",
+   "measured": "7.3 / 9.1 ms",
+   "verdict": "pass",
+   "previous": "6.8 / 10.3 ms"
+  },
+  {
+   "spike": "S-3",
+   "criterion": "HM IoU / VHACD IoU (48, 90 verts); VHACD time",
+   "threshold": "HM exact",
+   "measured": "HM 0.9999 / 1.0000; VHACD 0.928 (165.6 ms) / 0.706 (11.7 ms)",
+   "verdict": "pass (reject VHACD)",
+   "previous": "0.9999/1.0000; 0.93 (192 ms)/0.71 (12.8 ms)"
+  },
+  {
+   "spike": "S-3",
+   "criterion": "mass exact vs compound rel err (mass, Izz) 15 teeth",
+   "threshold": "<=3e-4",
+   "measured": "3.9e-5, 2.6e-4",
+   "verdict": "pass",
+   "previous": "4e-5, 2.6e-4"
+  },
+  {
+   "spike": "S-3",
+   "criterion": "ball through round hole / blocked at solid",
+   "threshold": "passes / blocked",
+   "measured": "z=-5.5 passed / z=0.05 blocked",
+   "verdict": "pass",
+   "previous": "same"
+  },
+  {
+   "spike": "S-6",
+   "criterion": "engine binds only registry ops (sandboxed blocks fs/process)",
+   "threshold": "none reachable",
+   "measured": "new_sandboxed still REACHABLE: command, read-line, time/sleep-ms; fs blocked; shadowing denylist works (s6b)",
+   "verdict": "gap",
+   "previous": "gap (doc)"
+  },
+  {
+   "spike": "S-6",
+   "criterion": "per-run budget 100 ms, pure loops return in",
+   "threshold": "<=1 ms over",
+   "measured": "100.25-100.53 ms (alloc loop 122, op loop 176-194)",
+   "verdict": "pass pure / gap alloc+op",
+   "previous": "within 1 ms (pure)"
+  },
+  {
+   "spike": "S-6",
+   "criterion": "collection caps: make-vector 1e8 / range 1e8",
+   "threshold": "stoppable",
+   "measured": "1539 ms, 1694 MB / 3437 ms, 3088 MB",
+   "verdict": "FAIL",
+   "previous": "1.4 s, 1.5 GB / 3.0 s, 3.1 GB"
+  },
+  {
+   "spike": "S-6",
+   "criterion": "5,000-node print / read / Steel re-eval",
+   "threshold": "exact round trip",
+   "measured": "7.15 / 11.74 / 394 ms, 531 KB, identical",
+   "verdict": "pass",
+   "previous": "6.9 / 12.4 / 386 ms"
+  },
+  {
+   "spike": "S-6",
+   "criterion": "1,000-command batch, one undo step",
+   "threshold": "<1 s",
+   "measured": "14.2 ms (sandboxed 13.9)",
+   "verdict": "pass",
+   "previous": "12.6 ms"
+  },
+  {
+   "spike": "S-6",
+   "criterion": "applicable structs; non-Steel reader on fixtures",
+   "threshold": "works",
+   "measured": "42; 4/4 reprint identical",
+   "verdict": "pass",
+   "previous": "pass"
+  },
+  {
+   "spike": "S-6",
+   "criterion": "define-node sketch (item 6)",
+   "threshold": "-",
+   "measured": "parse error, 0 nodes (sketch removed; replaced by library, D4)",
+   "verdict": "superseded",
+   "previous": "sketch works (doc)"
+  },
+  {
+   "spike": "S-8",
+   "criterion": "2000 bodies x 8 ch record",
+   "threshold": "<=0.5 ms/step",
+   "measured": "0.230 ms (extract 0.115 + tiled 0.115; naive 0.565)",
+   "verdict": "pass",
+   "previous": "0.21 ms (naive 0.62)"
+  },
+  {
+   "spike": "S-8",
+   "criterion": "contact relation, 6000 live pairs",
+   "threshold": "<=0.3 ms/step",
+   "measured": "0.0031 ms, 0 mismatches",
+   "verdict": "pass",
+   "previous": "0.003 ms"
+  },
+  {
+   "spike": "S-8",
+   "criterion": "backfill replay of channel set B, 3600 steps",
+   "threshold": "identical, <=2x",
+   "measured": "byte-identical, 1.04x (18.06 vs 17.36 s)",
+   "verdict": "pass",
+   "previous": "byte-identical, 1.00x"
+  },
+  {
+   "spike": "S-8",
+   "criterion": "replay with logged drag input",
+   "threshold": "identical",
+   "measured": "identical; without log differs",
+   "verdict": "pass",
+   "previous": "same"
+  },
+  {
+   "spike": "S-8",
+   "criterion": "1e7-sample M4 view @2000 px",
+   "threshold": "<=2 ms",
+   "measured": "9.4 us median, 22.3 us p99",
+   "verdict": "pass",
+   "previous": "10 us / 21 us"
+  },
+  {
+   "spike": "S-8",
+   "criterion": "projectile apex err v0=1/3/10 (linear-vy)",
+   "threshold": "<=1e-6 s",
+   "measured": "2.45e-8 / 1.98e-7 / 1.33e-6 s",
+   "verdict": "marginal fail at v0=10",
+   "previous": "2.5e-8 / 2.0e-7 / 1.3e-6"
+  },
+  {
+   "spike": "S-8",
+   "criterion": "zero crossings, 13 in 20 s, max err",
+   "threshold": "<=1e-6 s",
+   "measured": "2.89e-6 s (1.12e-4 vs nominal omega)",
+   "verdict": "marginal fail",
+   "previous": "2.9e-6 / 1.1e-4"
+  },
+  {
+   "spike": "S-7",
+   "criterion": "1,000 Rapier four-bar rollouts 1 thr / 2 thr",
+   "threshold": "scaling, bit-identical",
+   "measured": "2465 ms / 1293 ms (1.91x); bit-identical true; rerun identical true",
+   "verdict": "pass",
+   "previous": "2.04 s / 1.10 s (1.86x)"
+  },
+  {
+   "spike": "S-7",
+   "criterion": "1,000 kinematic curves 1 / 2 thr",
+   "threshold": "-",
+   "measured": "12.7 / 6.3 ms",
+   "verdict": "pass",
+   "previous": "10-20 / 6.6-11 ms"
+  },
+  {
+   "spike": "S-7",
+   "criterion": "rapier rig vs kinematic coupler (max dev, ground=1)",
+   "threshold": "match",
+   "measured": "0.2655",
+   "verdict": "FAIL (rig unresolved; K-vs-L later fixed by planar lowering, S-12)",
+   "previous": "0.1-0.3"
+  },
+  {
+   "spike": "S-7",
+   "criterion": "columnar publish 50k bodies, 100 % dirty flat COW / chunked",
+   "threshold": "<=1 ms",
+   "measured": "0.573 / 2.982 ms (1 %: 0.452 / 0.168)",
+   "verdict": "pass (flat)",
+   "previous": "0.51 / 2.6 ms (0.40 / 0.19)"
+  },
+  {
+   "spike": "S-7",
+   "criterion": "reader snapshot load / load_full",
+   "threshold": "-",
+   "measured": "15.2 / 24.6 ns",
+   "verdict": "pass",
+   "previous": "13-14 / 22 ns"
+  },
+  {
+   "spike": "S-7",
+   "criterion": "CMA-ES four-bar fit phase-known / phase-free",
+   "threshold": "<=20k evals, 1 %",
+   "measured": "10/10 median 2944 evals 8 ms / 9/10 median 3864 evals 47 ms",
+   "verdict": "pass",
+   "previous": "10/10 2.9k / 9/10 3.9k"
+  },
+  {
+   "spike": "S-9",
+   "criterion": "Jansen perturbed +-20 % evolve 30 s cap",
+   "threshold": "<=10 % of start err",
+   "measured": "5/5 PASS (seed 0 hit cap, ratio 0.021)",
+   "verdict": "pass",
+   "previous": "5/5"
+  },
+  {
+   "spike": "S-9",
+   "criterion": "Jansen sanity (flat-bottom fraction best branch 01010)",
+   "threshold": "~0.33 flat",
+   "measured": "0.22 (width 49.9, lift 65.4)",
+   "verdict": "inconclusive (topology unverified)",
+   "previous": "0.22"
+  },
+  {
+   "spike": "S-9",
+   "criterion": "branch safety (studies E)",
+   "threshold": "0 silent flips",
+   "measured": "0 silent, 42 flagged, 1 false positive",
+   "verdict": "pass-with-change (fixed in S-12)",
+   "previous": "silent flip at 2.5 (original S-9)"
+  },
+  {
+   "spike": "S-10 T0",
+   "criterion": "N=50 ms/step M1/M2i/M2ii/M3/M5",
+   "threshold": "-",
+   "measured": "72.4 / 0.85 / 1.21 / 0.28 / 0.22",
+   "verdict": "pass (cost ranking)",
+   "previous": "70 / 1.2 / - / 0.29 / 0.22"
+  },
+  {
+   "spike": "S-10 T1",
+   "criterion": "50-box stack 30 deg tilt 60 Hz: sag, collapsed(by doc rule)",
+   "threshold": "stands",
+   "measured": "M1 timeout 150 s; M2i -4.90 oop tilt 3.8e-6 deg; M3 -4.80 tilt 5.4 deg; M5 -101 (wrongly locked, collapsed)",
+   "verdict": "FAIL all frames-in-world mechanisms",
+   "previous": "M1 collapsed; M2 collapsed at 30 deg; M3 collapsed"
+  },
+  {
+   "spike": "S-10 T2",
+   "criterion": "turntable L drift / r err M1,M3,M5",
+   "threshold": "small",
+   "measured": "6.6e-3/1.7e-2; 7.8e-4/2.2e-2; 7.8e-4/2.2e-2; M2i invalid (r err 21.4)",
+   "verdict": "pass M1/M3/M5; M2i invalid",
+   "previous": "6.6e-3/1.7e-2; 7.8e-4/2.2e-2; M2i invalid"
+  },
+  {
+   "spike": "S-10 T3",
+   "criterion": "cart+pendulum max|dx| / max|dphi| M1,M3,M5 (60 Hz)",
+   "threshold": "O(dt)",
+   "measured": "4.0e-3 / 1.6e-2 (M3 = M5 4.0e-3/1.6e-2); M2i 3.9e-2/0.20; M2ii 7.1e-3/3.3e-2",
+   "verdict": "pass M1/M3/M5",
+   "previous": "4.0e-3/1.6e-2"
+  },
+  {
+   "spike": "S-10 T4",
+   "criterion": "cross-frame contact, penetration M1/M3",
+   "threshold": "no tunnel",
+   "measured": "0.0197 m, hit true (M5 n/a: no hit)",
+   "verdict": "pass",
+   "previous": "1.97 cm"
+  },
+  {
+   "spike": "S-10 T5",
+   "criterion": "cross-frame spring force energy rise M1 / M3",
+   "threshold": "-",
+   "measured": "1.0e6 / 1.1e4",
+   "verdict": "fail (explicit force; fixed by implicit in S-12)",
+   "previous": "1.0e6 / 1.1e4"
+  },
+  {
+   "spike": "S-10 T6",
+   "criterion": "4 frames x 500 bodies median ms/step M3 / M5 / M2i / M2ii / M1",
+   "threshold": "60 fps",
+   "measured": "12.6 / 11.7 / 60.5 / 80.0 / timeout 150 s",
+   "verdict": "pass M3/M5",
+   "previous": "11.9 / 11.2 / 59 / 68 / >90 s"
+  }
+ ],
+ "timings_note": "2-vCPU box shared with a heavy SolidCraft build; all wall times contended. Re-run once: spikes example (S-1/S-2/Scale). Scale 13.58 -> 14.39 ms (confirms 3x regression vs 4.11 recorded), S-2 hook 20.95 -> 18.74 ms, no-hook 11.66 -> 10.32 ms. Others within 30 % of recorded except Scale (genuine change) and S-2 (stale doc).",
+ "mcp_roundtrip": {
+  "result": "pass",
+  "evaluators": {
+   "check": "kinematic+geometry",
+   "grashof": "kinematic",
+   "range": "kinematic",
+   "rollout": "live"
+  },
+  "assumed_defaults": 67,
+  "tools": [
+   "ops",
+   "scene",
+   "open",
+   "query",
+   "call",
+   "batch",
+   "run-script"
+  ],
+  "rollout_hashes_equal": true,
+  "hashes": [
+   "0112318bcd6328ef",
+   "686de5948721d68a"
+  ],
+  "wall_s": 1.79,
+  "grashof": "CrankRocker transmission [54.3, 89.7]",
+  "dry_run": "would_commit 1 check.mobility",
+  "previous": "S-9 round trip identical across runs (docs)"
+ },
+ "skipped": [
+  "S-10 M1 T1 and T6 hit the 150 s per-call cap (matches doc: collapsed / >90 s per step)",
+  "S-10 invoked with default args per test; sub-variants (e.g. 240 Hz, ccd) not run",
+  "no spike was skipped otherwise; s1b all finished in 135 s"
+ ],
+ "status": [
+  {
+   "item": "DR-1",
+   "title": "Fork shape: harvest, not delete-down",
+   "built": "SolidCraft host build script only (solidcraft-host/build.sh); nothing harvested",
+   "evidence": "SPIKE.md S-4; solidcraft-host/",
+   "verdict": "not-built",
+   "note": "S-4 measured harvest cost (305 crates, 380 s cold, 2.8 GB); spike UI uses plain eframe (D9)"
+  },
+  {
+   "item": "DR-4",
+   "title": "Planar default (anchor + impulse GenericJoint; LockedAxes if axis-aligned)",
+   "built": "sim: LockedAxes and GenericJoint planar modes, frames as bodies, M1-M5 compared",
+   "evidence": "docs/spikes/S-1b.md, S-10.md, frames-design.md; spike-results.md",
+   "verdict": "pass-with-change",
+   "note": "LockedAxes at 8 iters/pgs 4 stands; GenericJoint tilted stack collapses; tilted frames accepted as soft (owner decision); multibody is default for tree joints (S-12)"
+  },
+  {
+   "item": "DR-5",
+   "title": "Contact model for depth (bands, hook)",
+   "built": "depth bands via hook (S-2) then true-depth prisms + InteractionGroups (S-11)",
+   "evidence": "S-2 in spike-results.md; docs/spikes/S-11.md",
+   "verdict": "pass-with-change",
+   "note": "hook costs ~8-10 ms per 2,000 bodies; replaced by geometry + groups (free) with hook only for >31 touching bands"
+  },
+  {
+   "item": "DR-7",
+   "title": "Units: SI simulation, doc in plan-defined mm",
+   "built": "document is SI (D2); no mm display layer",
+   "evidence": "SPIKE.md D2",
+   "verdict": "pass-with-change",
+   "note": "deviates from plan (doc in mm); decision pending ratification"
+  },
+  {
+   "item": "DR-10",
+   "title": "Language: Steel Lisp",
+   "built": "gradiance-lisp: all ops as verbs, one run=one undo, library, budget, sandbox",
+   "evidence": "docs/spikes/S-6.md; crates/gradiance-lisp/tests",
+   "verdict": "pass-with-change",
+   "note": "budget ok for pure loops; allocation caps FAIL; sandbox needs allowlist (command still reachable); g: prefix for colliding verbs"
+  },
+  {
+   "item": "DR-12",
+   "title": "Animation (key tracks, easings)",
+   "built": "none",
+   "evidence": "-",
+   "verdict": "not-built",
+   "note": "no spike"
+  },
+  {
+   "item": "DR-13/14",
+   "title": "Document / premises / nogoods",
+   "built": "gradiance-doc: node graph, origins, defaults resolve with reasons, canonical s-expr save, nogoods + retraction",
+   "evidence": "SPIKE.md; docs/spikes/S-6.md; docs/spikes/S-12.md section 4",
+   "verdict": "pass-with-change",
+   "note": "untyped props (D1), 67 listed defaults per envelope (D8); material-assumption filter added in S-12; premise layers (units/support sets) only partly built"
+  },
+  {
+   "item": "DR-15",
+   "title": "Three evaluators (K, L, R)",
+   "built": "K = kinematics, L = Rapier rollout, K-vs-L verify-trace; R oracle in S-1b only",
+   "evidence": "docs/spikes/S-1b.md Q5; S-12; envelope in engine",
+   "verdict": "pass-with-change",
+   "note": "K vs L 0.273 mm with multibody; R oracle is spike-only, not in engine"
+  },
+  {
+   "item": "DR-16",
+   "title": "Studies, design spaces, alternatives",
+   "built": "studies crate: batch rollouts, CMA-ES fit, Jansen evolve, atlas synthesis in kinematics",
+   "evidence": "docs/spikes/S-7-S-9.md; crates/gradiance-studies",
+   "verdict": "pass-with-change",
+   "note": "batch/determinism pass; no Choice/Range/Study nodes in the document"
+  },
+  {
+   "item": "DR-17",
+   "title": "Grammar of signals",
+   "built": "series crate: columns, tiled record, contact relation, replay backfill, M4 view, event localisation",
+   "evidence": "docs/spikes/S-8.md",
+   "verdict": "pass-with-change",
+   "note": "performance pass; event-time target 1e-6 s marginal (f32); no six-verb grammar surface"
+  },
+  {
+   "item": "DR-18",
+   "title": "Backend: derived world, query service, run store",
+   "built": "columnar COW publish bench only (studies B); snapshot/restore hashes",
+   "evidence": "docs/spikes/S-7-S-9.md section B; S-5",
+   "verdict": "pass-with-change",
+   "note": "flat COW meets 1 ms at 50k; chunking not needed; no query service or run store"
+  },
+  {
+   "item": "DR-19",
+   "title": "Agent surface",
+   "built": "gx CLI + stdio MCP: ops, scene, open, query, call, batch, run-script; envelope",
+   "evidence": "tools/mcp_roundtrip.py; this report 'mcp_roundtrip'",
+   "verdict": "pass",
+   "note": "round trip identical across runs; no Lisp from agents; 26 ops (18 edit, 8 query)"
+  },
+  {
+   "item": "DR-20",
+   "title": "Extensions over built-ins",
+   "built": "none",
+   "evidence": "-",
+   "verdict": "not-built",
+   "note": "no spike"
+  },
+  {
+   "item": "S-1",
+   "title": "Planar drift and scale",
+   "built": "50-stack across modes, four-bar, scale (S-1b follow-up)",
+   "evidence": "spike-results.md; docs/spikes/S-1b.md",
+   "verdict": "pass-with-change",
+   "note": "S-1 original failed (tilt); S-1b: overturned by 8 iterations/pgs; GenericJoint planar rejected; scale now 13.6 ms/step (fail at 2 steps/frame)"
+  },
+  {
+   "item": "S-2",
+   "title": "Contact model",
+   "built": "bands via hook, then groups",
+   "evidence": "spike-results.md; S-11",
+   "verdict": "pass-with-change",
+   "note": "semantics pass; cost fail for hook; groups cost nothing"
+  },
+  {
+   "item": "S-3",
+   "title": "Collider derivation",
+   "built": "earcut + Hertel-Mehlhorn + prisms, feature ids, mass",
+   "evidence": "docs/spikes/S-3.md",
+   "verdict": "pass",
+   "note": "0.33 ms/90 verts, 9.2 ms/1046; reject VHACD"
+  },
+  {
+   "item": "S-4",
+   "title": "Harvest build",
+   "built": "build script + measurement only",
+   "evidence": "SPIKE.md; solidcraft-host/build.sh",
+   "verdict": "pass-with-change",
+   "note": "works but expensive; spike UI is plain eframe; toolchain mismatch 1.99.1 vs 1.100.0"
+  },
+  {
+   "item": "S-5",
+   "title": "Scrub determinism",
+   "built": "snapshot/restore blake3 hash",
+   "evidence": "spike-results.md",
+   "verdict": "pass",
+   "note": "3 hashes identical; no graph/kernel/RNG state exists yet"
+  },
+  {
+   "item": "S-6",
+   "title": "Lisp runtime and graph text",
+   "built": "gradiance-lisp + steel-wasm-probe",
+   "evidence": "docs/spikes/S-6.md",
+   "verdict": "pass-with-change",
+   "note": "round trip exact; caps fail; wasm32 compiles; define-node superseded by library"
+  },
+  {
+   "item": "S-7",
+   "title": "Backend skeleton (world, geom2d, spatial)",
+   "built": "world table + batch + CMA-ES only",
+   "evidence": "docs/spikes/S-7-S-9.md",
+   "verdict": "pass-with-change",
+   "note": "geom2d (line/arc booleans) and spatial index not built"
+  },
+  {
+   "item": "S-8",
+   "title": "Signals at scale",
+   "built": "gradiance-series",
+   "evidence": "docs/spikes/S-8.md",
+   "verdict": "pass-with-change",
+   "note": "all budgets pass; event localisation marginal fail (f32)"
+  },
+  {
+   "item": "S-9",
+   "title": "Kinematics, studies, agents",
+   "built": "kinematics + studies + agent round trip",
+   "evidence": "docs/spikes/S-7-S-9.md; S-12.md",
+   "verdict": "pass-with-change",
+   "note": "evolve passes; branch-flip failure fixed in S-12; Jansen topology unverified"
+  },
+  {
+   "item": "S-10",
+   "title": "Simulation frames",
+   "built": "gradiance-frames: M1/M2i/M2ii/M3/M5 mechanisms, T0-T6",
+   "evidence": "docs/spikes/S-10.md; frames-design.md",
+   "verdict": "pass-with-change",
+   "note": "no single mechanism passes all; tiered one-world design; tilted stacks soft"
+  },
+  {
+   "item": "S-11",
+   "title": "True-3D construction planes",
+   "built": "true-depth prisms, groups, frames-as-bodies, springs, sphere frames, fixtures",
+   "evidence": "docs/spikes/S-11.md",
+   "verdict": "pass-with-change",
+   "note": "explicit springs unstable under substeps (fixed in S-12); sphere multibody too slow above ~10 bodies"
+  },
+  {
+   "item": "S-12",
+   "title": "Branch safety, multibody, springs, materials",
+   "built": "mech.rs flips, SimOpts.multibody/spring, material.rs",
+   "evidence": "docs/spikes/S-12.md",
+   "verdict": "pass",
+   "note": "K vs L 0.273 mm; 0 silent flips; implicit spring bounded; energy loss remains (0.89 -> 0.80 J)"
+  }
+ ]
+}

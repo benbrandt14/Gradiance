@@ -80,6 +80,8 @@ pub struct SimOpts {
     /// per chain, damping zeroed, joint frames world-aligned at the authored
     /// pose, each loop closed by one impulse joint.
     pub multibody: bool,
+    /// Joint components larger than this stay impulse joints (multibody cost is super-linear in chain length).
+    pub multibody_max_links: usize,
     /// S-12: spring integration (see `SpringMode`).
     pub spring: SpringMode,
 }
@@ -97,7 +99,7 @@ pub enum SpringMode {
 
 impl Default for SimOpts {
     fn default() -> Self {
-        SimOpts { filter: FilterMode::Groups, sphere_multibody: false, multibody: true, spring: SpringMode::Implicit }
+        SimOpts { filter: FilterMode::Groups, sphere_multibody: false, multibody: true, multibody_max_links: 8, spring: SpringMode::Implicit }
     }
 }
 
@@ -202,7 +204,7 @@ const NEUTRAL: u32 = 1 << 31;
 
 /// Bodies eligible for multibody links: members of a joint component that
 /// touches the ground (or a static body) and holds only hinge/weld joints.
-fn multibody_set(doc: &Document) -> BTreeSet<NodeId> {
+fn multibody_set(doc: &Document, max_links: usize) -> BTreeSet<NodeId> {
     let is_static = |id: NodeId| resolve(doc, id, "motion").and_then(|(v, _)| v.as_sym().map(str::to_owned)).as_deref() == Some("static");
     let mut parent: BTreeMap<NodeId, NodeId> = BTreeMap::new();
     fn find(p: &mut BTreeMap<NodeId, NodeId>, x: NodeId) -> NodeId {
@@ -237,7 +239,14 @@ fn multibody_set(doc: &Document) -> BTreeSet<NodeId> {
     let bad: BTreeSet<NodeId> = bad.into_iter().map(|r| find(&mut parent, r)).collect();
     let anchored: BTreeSet<NodeId> = anchored.into_iter().map(|r| find(&mut parent, r)).collect();
     let ids: Vec<NodeId> = parent.keys().copied().collect();
-    ids.into_iter().filter(|id| { let r = find(&mut parent, *id); anchored.contains(&r) && !bad.contains(&r) }).collect()
+    // Regression fix: Rapier's multibody cost grows super-linearly with chain
+    // length (2,000 bodies: 6 ms at 2 links, 73 ms at 20, against 1.6-3.7 ms
+    // as impulse joints), so only short chains get the accuracy benefit.
+    let mut size: BTreeMap<NodeId, usize> = BTreeMap::new();
+    for id in &ids {
+        *size.entry(find(&mut parent, *id)).or_default() += 1;
+    }
+    ids.into_iter().filter(|id| { let r = find(&mut parent, *id); anchored.contains(&r) && !bad.contains(&r) && size[&r] <= max_links }).collect()
 }
 
 impl Sim {
@@ -533,7 +542,7 @@ impl Sim {
         let ground = world.insert_body(RigidBodyBuilder::fixed());
         let mut sim = Sim { world, hook: DepthHook { skin: 1e-6, ..Default::default() }, opts, mode, bodies: BTreeMap::new(), info: BTreeMap::new(), frames: BTreeMap::new(), joints: BTreeMap::new(), planar_joints: vec![], springs: vec![], ground, steps: 0, warnings: vec![], nogoods, group_bits: 0, hooked: 0, building: vec![], mb_set: BTreeSet::new(), mb_ok: BTreeSet::new(), mb_bodies: vec![], cols: vec![] };
         if opts.multibody {
-            sim.mb_set = multibody_set(doc);
+            sim.mb_set = multibody_set(doc, opts.multibody_max_links);
         }
         // Frames first (dynamic frames exist even when empty), then bodies.
         let planes: Vec<NodeId> = doc.of_kind("plane").map(|p| p.id).collect();
@@ -754,6 +763,19 @@ impl Sim {
         }
     }
 
+
+    /// (contact pairs with at least one touching point, all manifold points) this step.
+    pub fn contact_counts(&self) -> (usize, usize) {
+        let (mut pairs, mut pts) = (0, 0);
+        for cp in self.world.narrow_phase.contact_pairs() {
+            let n: usize = cp.manifolds().iter().map(|m| m.points.len()).sum();
+            if n > 0 {
+                pairs += 1;
+                pts += n;
+            }
+        }
+        (pairs, pts)
+    }
 
     pub fn step(&mut self) {
         // Springs are explicit forces, recomputed every step (rapier keeps

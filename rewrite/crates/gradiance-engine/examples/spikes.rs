@@ -20,9 +20,9 @@ fn stack_doc(tilt_deg: f64, n: usize, dt: f64) -> Document {
     let _ = d.set(1, "normal", v3(0.0, -t.sin(), t.cos()), Origin::User);
     let _ = d.set(1, "xaxis", v3(1.0, 0.0, 0.0), Origin::User);
     d.add("defaults", vec![("world.step", Sexp::Num(dt))], Origin::User);
-    box_body(&mut d, 2, 200.0, 0.1, [0.0, -0.05], vec![("motion", Sexp::sym("static"))]);
+    box_body(&mut d, 2, 200.0, 0.1, [0.0, -0.05], vec![("motion", Sexp::sym("static")), ("near", Sexp::Num(0.0)), ("far", Sexp::Num(0.1))]);
     for k in 0..n {
-        box_body(&mut d, 2, 0.1, 0.1, [0.0, 0.05 + 0.1 * k as f64], vec![]);
+        box_body(&mut d, 2, 0.1, 0.1, [0.0, 0.05 + 0.1 * k as f64], vec![("near", Sexp::Num(0.0)), ("far", Sexp::Num(0.1))]);
     }
     d
 }
@@ -78,10 +78,12 @@ fn s2() -> String {
         let band = (k % 7) as f64 * 0.02;
         box_body(&mut big, 2, 0.1, 0.1, [-10.0 + i as f64 * 0.4, 0.06 + j as f64 * 0.11], vec![("near", Sexp::Num(band)), ("far", Sexp::Num(band + 0.03))]);
     }
-    let mut timings = vec![];
-    for hooks in [true, false] {
-        // S-11: hook-on-everything (the S-2 design) vs groups (default; geometry does the rest).
-        let mut sim = Sim::compile_opts(&big, PlanarMode::Auto, gradiance_sim::SimOpts { filter: if hooks { gradiance_sim::FilterMode::Hook } else { gradiance_sim::FilterMode::Groups }, ..Default::default() });
+    // Hook (S-2 design) vs groups (same filtering, no callback) vs no filtering.
+    // Hook and groups produce the same contacts, so their difference is the
+    // pure callback cost; `none` is a different (unfiltered) scene.
+    let mut rows = vec![];
+    for (name, filter) in [("hook", gradiance_sim::FilterMode::Hook), ("groups", gradiance_sim::FilterMode::Groups), ("none", gradiance_sim::FilterMode::None)] {
+        let mut sim = Sim::compile_opts(&big, PlanarMode::Auto, gradiance_sim::SimOpts { filter, ..Default::default() });
         for _ in 0..60 {
             sim.step();
         }
@@ -89,10 +91,16 @@ fn s2() -> String {
         for _ in 0..120 {
             sim.step();
         }
+        let ms = t0.elapsed().as_secs_f64() * 1e3 / 120.0;
+        let (cp, cpts) = sim.contact_counts();
         let calls = sim.hook.calls.load(std::sync::atomic::Ordering::Relaxed);
-        timings.push((t0.elapsed().as_secs_f64() * 1e3 / 120.0, calls));
+        rows.push((name, ms, cp, cpts, calls));
     }
-    out += &format!("\n2,000 boxes in 7 overlapping bands, 120 steps: {:.2} ms/step with the hook ({} hook calls total), {:.2} ms/step without it (bands ignored). Hook share is about {:.0} %, against a 5 % pass threshold; the comparison is confounded because filtering also removes contacts.\n", timings[0].0, timings[0].1, timings[1].0, 100.0 * (timings[0].0 - timings[1].0).max(0.0) / timings[0].0);
+    out += "\n2,000 boxes in 7 overlapping bands (true-depth prisms), 120 steps after 60 warm-up:\n\n| filter | ms/step | contact pairs | contact points | hook calls |\n|---|---|---|---|---|\n";
+    for (n, ms, cp, pts, calls) in &rows {
+        out += &format!("| {n} | {ms:.2} | {cp} | {pts} | {calls} |\n");
+    }
+    out += &format!("\nHook share of step (hook vs groups, identical contacts): {:.0} %, against a 5 % pass threshold. `none` is a different scene (unfiltered true-depth prisms), so it is not a baseline for the hook.\n", 100.0 * (rows[0].1 - rows[1].1).max(0.0) / rows[0].1);
     out
 }
 
@@ -139,11 +147,12 @@ fn kl() -> String {
 fn scale() -> String {
     let mut d = Document::new();
     let mut n = 0;
-    for c in 0..200 {
-        let x0 = (c % 20) as f64 * 1.0;
+    let len: usize = std::env::var("SCALE_LEN").ok().and_then(|s| s.parse().ok()).unwrap_or(10);
+    for c in 0..2000 / len {
+        let x0 = (c % 20) as f64 * std::env::var("SCALE_DX").ok().and_then(|s| s.parse().ok()).unwrap_or(1.0);
         let y0 = (c / 20) as f64 * -1.5;
         let mut prev: Option<u64> = None;
-        for k in 0..10 {
+        for k in 0..len {
             let layer = 2;
             let b = box_body(&mut d, layer, 0.1, 0.02, [x0 + 0.1 * k as f64 + 0.05, y0], vec![]);
             let at = v2(x0 + 0.1 * k as f64, y0);
@@ -162,6 +171,16 @@ fn scale() -> String {
         sim.step();
     }
     let per = t1.elapsed().as_secs_f64() * 1e3 / 120.0;
+    if std::env::var("SCALE_VARIANTS").is_ok() {
+        for (name, mb, filter) in [("mb+groups", true, gradiance_sim::FilterMode::Groups), ("impulse+groups", false, gradiance_sim::FilterMode::Groups), ("mb+none", true, gradiance_sim::FilterMode::None), ("impulse+none", false, gradiance_sim::FilterMode::None)] {
+            let mut s = Sim::compile_opts(&d, PlanarMode::Auto, gradiance_sim::SimOpts { filter, multibody: mb, ..Default::default() });
+            let t = Instant::now();
+            for _ in 0..120 {
+                s.step();
+            }
+            eprintln!("scale variant {name}: {:.2} ms/step", t.elapsed().as_secs_f64() * 1e3 / 120.0);
+        }
+    }
     format!("### Scale: {n} jointed bodies (200 ten-link chains, one layer)\n\ncompile {compile:.0} ms; step {per:.2} ms at 120 Hz on this container (2 steps/frame = {:.1} ms of a 16.7 ms frame). The chains collide with each other: one layer.\n", per * 2.0)
 }
 
