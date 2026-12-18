@@ -1,0 +1,1309 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 49c4e06f..4b26827e 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -257,6 +257,15 @@ version = "1.0.104"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470"
+ 
++[[package]]
++name = "approx"
++version = "0.5.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "cab112f0a86d568ea0e627cc1d6be74a1e9cd55214684db5561995f6dad897c6"
++dependencies = [
++ "num-traits",
++]
++
+ [[package]]
+ name = "arbitrary"
+ version = "1.5.0"
+@@ -626,6 +635,19 @@ dependencies = [
+  "digest 0.10.7",
+ ]
+ 
++[[package]]
++name = "blake3"
++version = "1.8.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "68fe79e887dd9b3d00ffb29973ff39df3d99b81e6fefbde49636989bd56264d6"
++dependencies = [
++ "arrayvec",
++ "cc",
++ "cfg-if",
++ "constant_time_eq",
++ "cpufeatures 0.3.1",
++]
++
+ [[package]]
+ name = "block-buffer"
+ version = "0.10.4"
+@@ -1326,6 +1348,15 @@ dependencies = [
+  "tiny-keccak",
+ ]
+ 
++[[package]]
++name = "constant_time_eq"
++version = "0.6.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "144e7f1de087984240b7816d47f698b414979faa6f40839c5b86d6bd47db57b7"
++dependencies = [
++ "rustversion",
++]
++
+ [[package]]
+ name = "convert_case"
+ version = "0.10.0"
+@@ -2040,6 +2071,12 @@ version = "1.2.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "75b325c5dbd37f80359721ad39aca5a29fb04c89279657cffdda8736d0c0b9d2"
+ 
++[[package]]
++name = "downcast-rs"
++version = "2.0.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "117240f60069e65410b3ae1bb213295bd828f707b5bec6596a1afc8793ce0cbc"
++
+ [[package]]
+ name = "dpi"
+ version = "0.1.2"
+@@ -2304,6 +2341,15 @@ version = "0.6.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "edd0f118536f44f5ccd48bcb8b111bdc3de888b58c74639dfb034a357d0f206d"
+ 
++[[package]]
++name = "ena"
++version = "0.14.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "eabffdaee24bd1bf95c5ef7cec31260444317e72ea56c4c91750e8b7ee58d5f1"
++dependencies = [
++ "log",
++]
++
+ [[package]]
+ name = "encoding_rs"
+ version = "0.8.42"
+@@ -2829,6 +2875,47 @@ dependencies = [
+  "xml-rs",
+ ]
+ 
++[[package]]
++name = "glam"
++version = "0.30.10"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "19fc433e8437a212d1b6f1e68c7824af3aed907da60afa994e7f542d18d12aa9"
++
++[[package]]
++name = "glam"
++version = "0.31.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "556f6b2ea90b8d15a74e0e7bb41671c9bdf38cd9f78c284d750b9ce58a2b5be7"
++
++[[package]]
++name = "glam"
++version = "0.32.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f70749695b063ecbf6b62949ccccde2e733ec3ecbbd71d467dca4e5c6c97cca0"
++
++[[package]]
++name = "glam"
++version = "0.33.12"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "37bfe73dc8ec21f54d181e5a60554327ec3f1c600c455a75ccbfc65d2106a6c4"
++dependencies = [
++ "approx",
++ "libm",
++]
++
++[[package]]
++name = "glamx"
++version = "0.3.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "28d74079318e3a077bd3d15faa90fde24fa37bb9f157f92f853e6019a15fd413"
++dependencies = [
++ "approx",
++ "glam 0.33.12",
++ "nalgebra",
++ "num-traits",
++ "simba",
++]
++
+ [[package]]
+ name = "glifo"
+ version = "0.3.0"
+@@ -2973,6 +3060,44 @@ dependencies = [
+  "windows",
+ ]
+ 
++[[package]]
++name = "gradiance-doc"
++version = "0.0.1"
++dependencies = [
++ "blake3",
++ "serde",
++ "serde_json",
++ "thiserror 2.0.21",
++]
++
++[[package]]
++name = "gradiance-engine"
++version = "0.0.1"
++dependencies = [
++ "gradiance-doc",
++ "gradiance-kinematics",
++ "gradiance-sim",
++ "serde_json",
++]
++
++[[package]]
++name = "gradiance-kinematics"
++version = "0.0.1"
++dependencies = [
++ "serde",
++]
++
++[[package]]
++name = "gradiance-sim"
++version = "0.0.1"
++dependencies = [
++ "blake3",
++ "gradiance-doc",
++ "rapier3d",
++ "serde",
++ "serde_json",
++]
++
+ [[package]]
+ name = "group"
+ version = "0.13.0"
+@@ -3017,6 +3142,15 @@ dependencies = [
+  "smallvec",
+ ]
+ 
++[[package]]
++name = "hash32"
++version = "0.3.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "47d60b12902ba28e2730cd37e95b8c9223af2808df9e902d4df49588d1470606"
++dependencies = [
++ "byteorder",
++]
++
+ [[package]]
+ name = "hashbrown"
+ version = "0.15.5"
+@@ -3050,6 +3184,16 @@ dependencies = [
+  "serde_core",
+ ]
+ 
++[[package]]
++name = "heapless"
++version = "0.8.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0bfb9eb618601c89945a70e254898da93b13be0388091d42117462b265bb3fad"
++dependencies = [
++ "hash32",
++ "stable_deref_trait",
++]
++
+ [[package]]
+ name = "heck"
+ version = "0.5.0"
+@@ -3737,6 +3881,16 @@ version = "0.6.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "dae608c151f68243f2b000364e1f7b186d9c29845f7d2d85bd31b9ad77ad552b"
+ 
++[[package]]
++name = "matrixmultiply"
++version = "0.3.11"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3f607c237553f086e7043417a51df26b2eb899d3caff94e6a67592ff992fedc7"
++dependencies = [
++ "autocfg",
++ "rawpointer",
++]
++
+ [[package]]
+ name = "maybe-owned"
+ version = "0.3.4"
+@@ -3890,6 +4044,37 @@ dependencies = [
+  "thiserror 2.0.21",
+ ]
+ 
++[[package]]
++name = "nalgebra"
++version = "0.35.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "adc43a60c217b0c6ff46e47f26911015ad8d2e5a8be1af668c67e370d99a4346"
++dependencies = [
++ "approx",
++ "glam 0.30.10",
++ "glam 0.31.1",
++ "glam 0.32.1",
++ "glam 0.33.12",
++ "matrixmultiply",
++ "nalgebra-macros",
++ "num-complex",
++ "num-rational",
++ "num-traits",
++ "simba",
++ "typenum",
++]
++
++[[package]]
++name = "nalgebra-macros"
++version = "0.3.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "973e7178a678cfd059ccec50887658d482ce16b0aa9da3888ddeab5cd5eb4889"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
+ [[package]]
+ name = "ndk"
+ version = "0.9.0"
+@@ -4044,6 +4229,17 @@ dependencies = [
+  "num-traits",
+ ]
+ 
++[[package]]
++name = "num-derive"
++version = "0.5.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e4e98dc3b890f6c23a0f9d3d491a2823d0dea0fa656302a13dd225fa924112a8"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 3.0.6",
++]
++
+ [[package]]
+ name = "num-integer"
+ version = "0.1.47"
+@@ -4818,6 +5014,34 @@ dependencies = [
+  "windows-link",
+ ]
+ 
++[[package]]
++name = "parry3d"
++version = "0.31.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7b626edc0b497dba4bdf6e1e0797895294ed9f61dac2bd28cb5d34d37ad2ca7e"
++dependencies = [
++ "approx",
++ "arrayvec",
++ "bitflags 2.13.2",
++ "downcast-rs 2.0.2",
++ "either",
++ "ena",
++ "foldhash 0.2.0",
++ "glamx",
++ "hashbrown 0.17.1",
++ "log",
++ "num-derive",
++ "num-traits",
++ "ordered-float",
++ "rstar",
++ "simba",
++ "slab",
++ "smallvec",
++ "spade",
++ "static_assertions",
++ "thiserror 2.0.21",
++]
++
+ [[package]]
+ name = "password-hash"
+ version = "0.5.0"
+@@ -5215,6 +5439,19 @@ name = "profiling"
+ version = "1.0.18"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "3d595e54a326bc53c1c197b32d295e14b169e3cfeaa8dc82b529f947fba6bcf5"
++dependencies = [
++ "profiling-procmacros",
++]
++
++[[package]]
++name = "profiling-procmacros"
++version = "1.0.18"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4488a4a36b9a4ba6b9334a32a39971f77c1436ec82c38707bce707699cc3bbcb"
++dependencies = [
++ "quote",
++ "syn 2.0.119",
++]
+ 
+ [[package]]
+ name = "proptest"
+@@ -5364,6 +5601,28 @@ version = "0.1.5"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "ca45419789ae5a7899559e9512e58ca889e41f04f1f2445e9f4b290ceccd1d08"
+ 
++[[package]]
++name = "rapier3d"
++version = "0.36.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "033e2edc815d61ab97bd74ed5d1cbea5ebe575218774a7cfedbd3551f0033317"
++dependencies = [
++ "approx",
++ "arrayvec",
++ "bitflags 2.13.2",
++ "glamx",
++ "log",
++ "nalgebra",
++ "num-traits",
++ "parry3d",
++ "profiling",
++ "serde",
++ "simba",
++ "static_assertions",
++ "thiserror 2.0.21",
++ "wide",
++]
++
+ [[package]]
+ name = "raw-window-handle"
+ version = "0.6.2"
+@@ -5382,6 +5641,12 @@ dependencies = [
+  "objc2-quartz-core 0.3.2",
+ ]
+ 
++[[package]]
++name = "rawpointer"
++version = "0.2.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "60a357793950651c4ed0f3f52338f53b2f809f32d83a07f72909fa13e4c6c1e3"
++
+ [[package]]
+ name = "rayon"
+ version = "1.12.0"
+@@ -5734,6 +5999,17 @@ dependencies = [
+  "zeroize",
+ ]
+ 
++[[package]]
++name = "rstar"
++version = "0.13.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "90e7279515baf3838062fa9c495a408bc2f3abbf9cd2ac8c2d4108b90fa29b89"
++dependencies = [
++ "heapless",
++ "num-traits",
++ "smallvec",
++]
++
+ [[package]]
+ name = "rustc-demangle"
+ version = "0.1.28"
+@@ -6261,6 +6537,18 @@ dependencies = [
+  "rand_core 0.6.4",
+ ]
+ 
++[[package]]
++name = "simba"
++version = "0.10.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f1a7200d82ff1c7b4235efd12f11e2537a402c91cf83a5cb97ce80eef787fde7"
++dependencies = [
++ "approx",
++ "num-complex",
++ "num-traits",
++ "wide",
++]
++
+ [[package]]
+ name = "simd-adler32"
+ version = "0.3.10"
+@@ -7561,6 +7849,9 @@ dependencies = [
+  "flate2",
+  "fontdb",
+  "getrandom 0.2.17",
++ "gradiance-doc",
++ "gradiance-engine",
++ "gradiance-sim",
+  "image",
+  "log",
+  "minisign-verify",
+@@ -8974,7 +9265,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "38a91b4eaddff87b1cd1074985e3713da4af2c49742d1b356b2c01670a67a078"
+ dependencies = [
+  "cc",
+- "downcast-rs",
++ "downcast-rs 1.2.1",
+  "rustix 1.1.6",
+  "scoped-tls",
+  "smallvec",
+@@ -9336,6 +9627,15 @@ dependencies = [
+  "web-sys",
+ ]
+ 
++[[package]]
++name = "wide"
++version = "1.8.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "bbd369bff78f02972ae98b7c4f78e737b626266f55d779fb1e40e91babb72a09"
++dependencies = [
++ "bytemuck",
++]
++
+ [[package]]
+ name = "widestring"
+ version = "1.2.1"
+diff --git a/Cargo.toml b/Cargo.toml
+index 30303507..1f797a0d 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -3,7 +3,7 @@ resolver = "3"
+ members = ["crates/*", "crates/kernel/services", "apps/*", "xtask"]
+ # Third-party code kept with local fixes (vendor/), and the vendored SolidCore kernel (solidcore/);
+ # neither is linted as ours. See CONTRIBUTING.md, "How the code is laid out".
+-exclude = ["solidcore", "vendor"]
++exclude = ["solidcore", "vendor", "gradiance"]
+ 
+ [workspace.package]
+ version = "0.67.1"
+diff --git a/crates/ui-egui/Cargo.toml b/crates/ui-egui/Cargo.toml
+index d75f52c1..6c43d2a6 100644
+--- a/crates/ui-egui/Cargo.toml
++++ b/crates/ui-egui/Cargo.toml
+@@ -35,6 +35,10 @@ usage-stats = ["dep:getrandom", "solidcraft-engine/usage-stats"]
+ mas = ["solidcraft-engine/mas"]
+ 
+ [dependencies]
++# Gradiance physics workspace (symlink ../../gradiance -> the Gradiance rewrite checkout).
++gradiance-doc = { path = "../../gradiance/crates/gradiance-doc" }
++gradiance-sim = { path = "../../gradiance/crates/gradiance-sim" }
++gradiance-engine = { path = "../../gradiance/crates/gradiance-engine" }
+ # det: the transcendental functions, the same bits on every platform (#13866).
+ cad-geom = { workspace = true }
+ # Security-scoped bookmarks of opened files and linked designs (Mac App Store build, #26091);
+diff --git a/crates/ui-egui/src/context_menu.rs b/crates/ui-egui/src/context_menu.rs
+index 2ab2b5ab..856a04e0 100644
+--- a/crates/ui-egui/src/context_menu.rs
++++ b/crates/ui-egui/src/context_menu.rs
+@@ -913,6 +913,7 @@ pub fn items(app: &SolveApp, target: &Target) -> Vec<Item> {
+                     },
+                 ),
+             ];
++            items.push(crate::gradiance_host::switcher_item(app));
+             items.extend(crate::plugin_workspaces::switcher_items(app));
+             items
+         }
+@@ -3209,7 +3210,7 @@ pub fn run_item(app: &mut SolveApp, item: &Item, at: Pos2) {
+                 app.preferences.library_sort = sort;
+             }
+         }
+-        id if matches!(id, "ui.workspace" | "ui.workspace.design" | "ui.workspace.render" | "ui.workspace.drawing")
++        id if matches!(id, "ui.workspace" | "ui.workspace.design" | "ui.workspace.render" | "ui.workspace.drawing" | "ui.workspace.physics")
+             || id.starts_with("ui.workspace.plugin:") =>
+         {
+             let result = p.get("workspace").and_then(Value::as_str).map_or(Ok(()), |workspace| crate::workspace::enter(app, workspace));
+diff --git a/crates/ui-egui/src/gradiance_host.rs b/crates/ui-egui/src/gradiance_host.rs
+new file mode 100644
+index 00000000..eefe0010
+--- /dev/null
++++ b/crates/ui-egui/src/gradiance_host.rs
+@@ -0,0 +1,498 @@
++//! The Physics (Gradiance) workspace: a Gradiance `Session` (its own document, separate from the
++//! CAD document) and a live `Sim`, drawn into SolidCraft's own viewport as a transient GPU scene
++//! (the slot the tool previews use), so navigation, view cube, lighting, grid and theme are
++//! SolidCraft's. Step 1 of the hosting spike: demos, play / pause / reset, no editing tools yet.
++mod geom;
++
++use std::sync::{Arc, Mutex};
++
++use egui::{Rect, Ui};
++use gradiance_doc::analysis::{self, Frame, V3, plane_frame};
++use gradiance_doc::model::{NodeId, Origin, as_number};
++use gradiance_doc::sexpr::Sexp;
++use gradiance_doc::{Document, Session};
++use gradiance_engine::{fixtures, registry};
++use gradiance_sim::{PlanarMode, Sim};
++use solidcraft_viewport_gpu::view::{GpuScene, SceneSlot};
++
++use crate::SolveApp;
++use geom::*;
++
++/// One Gradiance metre in SolidCraft's model units (millimetres).
++const SCALE: f64 = 1000.0;
++/// Scene keys live far above the tool previews' small counters.
++const KEY_BASE: u64 = 1 << 40;
++
++pub(crate) const DEMOS: [(&str, &str); 5] =
++    [("four-bar", "Four-bar"), ("pendulum", "Pendulum"), ("nested", "Nested frames"), ("cross", "Cross-frame"), ("globe", "Globe")];
++
++const HUES: [[u8; 3]; 5] = [[110, 170, 230], [230, 160, 90], [140, 210, 140], [210, 130, 200], [220, 210, 110]];
++
++pub(crate) struct State {
++    pub active: bool,
++    sess: Option<Session>,
++    sim: Option<Sim>,
++    pub playing: bool,
++    pub demo: String,
++    pub steps: u64,
++    key: u64,
++    dirty: bool,
++    pub(crate) slot: SceneSlot,
++    previous_tab: String,
++    fit_pending: bool,
++    fit_delay: u32,
++    bounds: Option<solidcraft_engine::geom::Aabb3>,
++    /// `GRADIANCE_DEMO` / `GRADIANCE_PLAY`: enter at launch, load a demo and step it N times.
++    env_checked: bool,
++    play_budget: Option<u64>,
++    status: String,
++}
++
++impl Default for State {
++    fn default() -> Self {
++        Self {
++            active: false,
++            sess: None,
++            sim: None,
++            playing: false,
++            demo: String::new(),
++            steps: 0,
++            key: KEY_BASE,
++            dirty: false,
++            slot: Arc::new(Mutex::new(None)),
++            previous_tab: "MODEL".into(),
++            fit_pending: false,
++            fit_delay: 0,
++            bounds: None,
++            env_checked: false,
++            play_budget: None,
++            status: String::new(),
++        }
++    }
++}
++
++impl State {
++    pub(crate) fn active_label(&self) -> Option<(String, String)> {
++        self.active.then(|| ("Physics".to_owned(), "ws_design".to_owned()))
++    }
++}
++
++pub(crate) fn active(app: &SolveApp) -> bool {
++    app.gradiance.active
++}
++
++/// The preview slot and key the frame draws instead of the tool preview while the workspace is up.
++pub(crate) fn preview_override(app: &SolveApp) -> Option<(u64, SceneSlot)> {
++    app.gradiance.active.then(|| (app.gradiance.key, app.gradiance.slot.clone()))
++}
++
++pub(crate) fn switcher_item(app: &SolveApp) -> crate::ui_kit::Item {
++    crate::context_menu::act("ui.workspace.physics", "Physics", "ws_design")
++        .with(serde_json::json!({"workspace":"physics"}))
++        .key(if app.gradiance.active { "current" } else { "" })
++        .on(app.tool.is_none() && app.dialog.is_none() && !app.file_load.busy())
++}
++
++pub(crate) fn enter(app: &mut SolveApp) -> Result<(), String> {
++    if app.gradiance.active {
++        return Ok(());
++    }
++    if crate::render_workspace::active(app) {
++        crate::render_workspace::enter(app, false)?;
++    }
++    if crate::drawing_workspace::active(app) {
++        crate::drawing_workspace::enter(app, false)?;
++    }
++    app.gradiance.previous_tab = std::mem::replace(&mut app.ui.tab, "PLUGIN".into());
++    app.gradiance.active = true;
++    if app.gradiance.sess.is_none() {
++        load(app, "four-bar");
++    } else {
++        app.gradiance.dirty = true;
++        app.gradiance.fit_pending = true;
++    }
++    Ok(())
++}
++
++pub(crate) fn leave(app: &mut SolveApp) {
++    if !app.gradiance.active {
++        return;
++    }
++    app.gradiance.active = false;
++    app.gradiance.playing = false;
++    if app.ui.tab == "PLUGIN" {
++        app.ui.tab = std::mem::replace(&mut app.gradiance.previous_tab, "MODEL".into());
++    }
++    if let Ok(mut slot) = app.gradiance.slot.lock() {
++        *slot = None;
++    }
++}
++
++/// Replace the Gradiance document with a demo scene (its own document: the CAD design is untouched).
++pub(crate) fn load(app: &mut SolveApp, demo: &str) {
++    let src = match demo {
++        "pendulum" => fixtures::PENDULUM,
++        "nested" => fixtures::NESTED,
++        "cross" => fixtures::CROSS,
++        "globe" => fixtures::GLOBE,
++        "two-plane" => fixtures::TWO_PLANE,
++        _ => fixtures::FOUR_BAR,
++    };
++    let mut sess = Session::new(registry());
++    let status = match fixtures::run_forms(&mut sess, Origin::User, src) {
++        Ok(()) => format!("loaded {demo}"),
++        Err(e) => format!("load failed: {e}"),
++    };
++    let g = &mut app.gradiance;
++    g.sess = Some(sess);
++    g.sim = None;
++    g.playing = false;
++    g.steps = 0;
++    g.demo = demo.to_owned();
++    g.status = status;
++    g.dirty = true;
++    g.fit_pending = true;
++}
++
++fn sim_of(g: &mut State) -> Option<&mut Sim> {
++    let sess = g.sess.as_ref()?;
++    if g.sim.is_none() && sess.doc.of_kind("body").next().is_some() {
++        g.sim = Some(Sim::compile(&sess.doc, PlanarMode::Auto));
++    }
++    g.sim.as_mut()
++}
++
++fn advance(g: &mut State, n: u64) {
++    let Some(sim) = sim_of(g) else { return };
++    for _ in 0..n {
++        sim.step();
++    }
++    g.steps += n;
++    g.dirty = true;
++}
++
++/// Once a frame: launch automation, step the sim, rebuild the scene when it changed.
++pub(crate) fn tick(app: &mut SolveApp, ctx: &egui::Context) {
++    if !app.gradiance.env_checked {
++        app.gradiance.env_checked = true;
++        if let Ok(demo) = std::env::var("GRADIANCE_DEMO") {
++            if enter(app).is_ok() {
++                load(app, &demo);
++                app.gradiance.play_budget = std::env::var("GRADIANCE_PLAY").ok().and_then(|s| s.parse().ok());
++            }
++        }
++    }
++    if !app.gradiance.active {
++        return;
++    }
++    if let Some(n) = app.gradiance.play_budget.take() {
++        advance(&mut app.gradiance, n);
++    }
++    if app.gradiance.playing {
++        let dt = ctx.input(|i| i.unstable_dt).clamp(0.001, 0.05) as f64;
++        let step = app.gradiance.sim.as_ref().map_or(1.0 / 60.0, |s| s.world.integration_parameters.dt as f64);
++        let n = ((dt / step).round() as u64).clamp(1, 4);
++        advance(&mut app.gradiance, n);
++        ctx.request_repaint();
++    }
++    if app.gradiance.dirty {
++        app.gradiance.dirty = false;
++        rebuild(app);
++    }
++    if app.gradiance.fit_delay > 0 {
++        app.gradiance.fit_delay -= 1;
++        ctx.request_repaint();
++        if app.gradiance.fit_delay == 0
++            && let Some(b) = app.gradiance.bounds
++        {
++            app.fit_bounds(b);
++        }
++    }
++}
++
++fn rebuild(app: &mut SolveApp) {
++    let g = &mut app.gradiance;
++    let Some(sess) = g.sess.as_ref() else { return };
++    let (scene, bounds) = build_scene(&sess.doc, g.sim.as_ref());
++    if let Ok(mut slot) = g.slot.lock() {
++        *slot = Some(scene);
++    }
++    g.key += 1;
++    g.bounds = bounds;
++    if std::mem::take(&mut g.fit_pending) {
++        // The first frames still settle the viewport's layout: frame the scene a little later.
++        g.fit_delay = 12;
++    }
++}
++
++fn m(p: V3) -> [f32; 3] {
++    // Gradiance: x right, y up, z toward the viewer (metres). SolidCraft: z up (millimetres).
++    [(p[0] * SCALE) as f32, (-p[2] * SCALE) as f32, (p[1] * SCALE) as f32]
++}
++
++fn frame_now(doc: &Document, sim: Option<&Sim>, p: NodeId) -> Frame {
++    if let Some(pose) = sim.and_then(|s| s.frame_pose(p)) {
++        let q = [pose.rotation.x as f64, pose.rotation.y as f64, pose.rotation.z as f64, pose.rotation.w as f64];
++        return Frame {
++            o: [pose.translation.x as f64, pose.translation.y as f64, pose.translation.z as f64],
++            x: quat_rot(q, [1.0, 0.0, 0.0]),
++            y: quat_rot(q, [0.0, 1.0, 0.0]),
++            n: quat_rot(q, [0.0, 0.0, 1.0]),
++        };
++    }
++    plane_frame(doc, p)
++}
++
++fn sphere_radius(doc: &Document, p: NodeId) -> Option<f64> {
++    let n = doc.nodes.get(&p)?;
++    if n.get("shape").and_then(Sexp::as_sym) == Some("sphere") { n.num("radius") } else { None }
++}
++
++struct Pen {
++    sc: GpuScene,
++    lo: V3,
++    hi: V3,
++}
++
++impl Pen {
++    fn grow(&mut self, p: V3) {
++        for k in 0..3 {
++            self.lo[k] = self.lo[k].min(p[k]);
++            self.hi[k] = self.hi[k].max(p[k]);
++        }
++    }
++    fn line(&mut self, a: V3, b: V3, rgba: [u8; 4], width: f32) {
++        let c = self.sc.color(rgba);
++        self.sc.line(m(a), m(b), c, width, false);
++    }
++    fn tri(&mut self, p: [V3; 3], n: V3, rgba: [u8; 4], trans: bool) {
++        let c = self.sc.color(rgba);
++        // Wind each triangle counter-clockwise about `n`.
++        let flip = dot(cross(sub(p[1], p[0]), sub(p[2], p[0])), n) < 0.0;
++        let order = if flip { [0, 2, 1] } else { [0, 1, 2] };
++        let nm = m_dir(n);
++        for i in order {
++            if trans {
++                self.sc.trans_tri(m(p[i]), nm, c);
++            } else {
++                self.sc.tri(m(p[i]), nm, c);
++            }
++        }
++    }
++}
++
++fn m_dir(n: V3) -> [f32; 3] {
++    [n[0] as f32, -n[2] as f32, n[1] as f32]
++}
++
++fn build_scene(doc: &Document, sim: Option<&Sim>) -> (GpuScene, Option<solidcraft_engine::geom::Aabb3>) {
++    use cad_values::Vec3;
++    let mut pen = Pen { sc: GpuScene::default(), lo: [f64::MAX; 3], hi: [f64::MIN; 3] };
++    let planes: Vec<NodeId> = doc.of_kind("plane").map(|p| p.id).collect();
++    let eff = analysis::effective(doc).0;
++    let (minor, major) = (0.05, 0.25);
++    let mut centres: Vec<(NodeId, V3)> = vec![];
++    let mut extents: Vec<[f64; 4]> = vec![[-0.35, 0.35, -0.35, 0.35]; planes.len()];
++
++    for b in doc.of_kind("body") {
++        let Some(pid) = analysis::body_plane(doc, b.id) else { continue };
++        let fr = frame_now(doc, sim, pid);
++        let radius = sphere_radius(doc, pid);
++        let layer = b.refr("layer").and_then(|l| doc.nodes.get(&l));
++        let near = b.num("near").or_else(|| layer.and_then(|l| l.num("near"))).unwrap_or(0.0);
++        let far = b.num("far").or_else(|| layer.and_then(|l| l.num("far"))).unwrap_or(0.02);
++        let sh = b.get("shape").and_then(Sexp::as_list).map(<[_]>::to_vec).unwrap_or_default();
++        let n = |i: usize| sh.get(i).and_then(as_number).unwrap_or(0.1);
++        let kind = sh.first().and_then(Sexp::as_sym).unwrap_or("box").to_owned();
++        let prof = profile(&kind, &n);
++        let live = sim.filter(|s| s.bodies.contains_key(&b.id)).and_then(|s| s.plane_pose(b.id));
++        let (u, v, ang) = live.unwrap_or_else(|| {
++            let ang = b.num("angle").unwrap_or(0.0);
++            if let (Some(_), None) = (radius, b.v2("at"))
++                && let Some(w) = b.v3("world")
++            {
++                let d = sub(w, fr.o);
++                let l = [dot(d, fr.x), dot(d, fr.y), dot(d, fr.n)];
++                return (l[1].atan2(l[0]), (l[2] / dot(l, l).sqrt().max(1e-9)).clamp(-1.0, 1.0).asin(), ang);
++            }
++            let at = b.v2("at").unwrap_or_default();
++            (at[0], at[1], ang)
++        });
++        let place = match radius {
++            Some(r) => Place::Sphere(&fr, r),
++            None => Place::Plane(&fr),
++        };
++        let solid = build(&place, u, v, ang, near, far, &prof);
++        let pi = planes.iter().position(|p| *p == pid).unwrap_or(0);
++        let released = eff.nodes.get(&b.id).and_then(|n| n.get("freedom")).and_then(Sexp::as_sym) == Some("free");
++        let _ = released;
++        let hue = HUES[pi % HUES.len()];
++        let statics = b.get("motion").and_then(Sexp::as_sym) == Some("static");
++        let shade = if statics { 0.78 } else { 1.0 };
++        let fill = [(hue[0] as f64 * shade) as u8, (hue[1] as f64 * shade) as u8, (hue[2] as f64 * shade) as u8, 255];
++        let centre = solid.basis.o;
++        centres.push((b.id, centre));
++        for p in &solid.verts {
++            pen.grow(*p);
++            let d = sub(*p, fr.o);
++            let (uu, vv) = (dot(d, fr.x), dot(d, fr.y));
++            let e = &mut extents[pi];
++            *e = [e[0].min(uu - 0.12), e[1].max(uu + 0.12), e[2].min(vv - 0.12), e[3].max(vv + 0.12)];
++        }
++        let mut grid = vec![];
++        for face in &solid.faces {
++            let nrm = face_normal(face, centre);
++            for i in 1..face.len() - 1 {
++                pen.tri([face[0], face[i], face[i + 1]], nrm, fill, false);
++            }
++            // The world-anchored scale grid: world planes clipped against this convex face.
++            grid.clear();
++            face_grid(face, minor, major, &mut grid);
++            let lift = mul(nrm, 0.0004);
++            for (p, q, is_major) in &grid {
++                let col = if *is_major { [20, 28, 40, 230] } else { [20, 28, 40, 110] };
++                pen.line(add(*p, lift), add(*q, lift), col, if *is_major { 1.4 } else { 0.8 });
++            }
++            // Face outline.
++            for i in 0..face.len() {
++                pen.line(add(face[i], lift), add(face[(i + 1) % face.len()], lift), [12, 16, 24, 255], 1.6);
++            }
++        }
++    }
++
++    // Frames: translucent quads (wire sphere for a sphere frame).
++    for (pi, &pid) in planes.iter().enumerate() {
++        let fr = frame_now(doc, sim, pid);
++        let hue = HUES[pi % HUES.len()];
++        if let Some(r) = sphere_radius(doc, pid) {
++            for line in sphere_wire(&fr, r) {
++                for w in line.windows(2) {
++                    pen.line(w[0], w[1], [hue[0], hue[1], hue[2], 150], 1.0);
++                }
++            }
++            pen.grow(add(fr.o, [r, r, r]));
++            pen.grow(sub(fr.o, [r, r, r]));
++            continue;
++        }
++        let e = extents[pi];
++        let q = [fr.world(e[0], e[2], 0.0), fr.world(e[1], e[2], 0.0), fr.world(e[1], e[3], 0.0), fr.world(e[0], e[3], 0.0)];
++        for p in q {
++            pen.grow(p);
++        }
++        let fill = [hue[0], hue[1], hue[2], 46];
++        pen.tri([q[0], q[1], q[2]], fr.n, fill, true);
++        pen.tri([q[0], q[2], q[3]], fr.n, fill, true);
++        pen.tri([q[0], q[1], q[2]], mul(fr.n, -1.0), fill, true);
++        pen.tri([q[0], q[2], q[3]], mul(fr.n, -1.0), fill, true);
++        for i in 0..4 {
++            pen.line(q[i], q[(i + 1) % 4], [hue[0], hue[1], hue[2], 200], 1.2);
++        }
++        // Frame axes at its origin.
++        pen.line(fr.o, add(fr.o, mul(fr.x, 0.08)), [235, 90, 90, 255], 2.0);
++        pen.line(fr.o, add(fr.o, mul(fr.y, 0.08)), [90, 200, 110, 255], 2.0);
++        pen.line(fr.o, add(fr.o, mul(fr.n, 0.08)), [100, 140, 240, 255], 2.0);
++    }
++
++    // Springs: zig-zag between the bodies' centres (or the authored world anchors).
++    for sp in doc.of_kind("spring") {
++        let end = |k: &str, kat: &str| -> Option<V3> {
++            if let Some(a) = sp.v3(kat) {
++                return Some(a);
++            }
++            let id = sp.refr(k)?;
++            centres.iter().find(|(i, _)| *i == id).map(|(_, c)| *c)
++        };
++        let (Some(a), Some(b)) = (end("a", "at-a"), end("b", "at-b")) else { continue };
++        let d = sub(b, a);
++        let len = dot(d, d).sqrt().max(1e-9);
++        let up = if (d[1] / len).abs() > 0.9 { [1.0, 0.0, 0.0] } else { [0.0, 1.0, 0.0] };
++        let perp = unit(cross(d, up));
++        let mut prev = a;
++        for k in 1..=14 {
++            let t = k as f64 / 14.0;
++            let off = if k == 14 { 0.0 } else if k % 2 == 0 { 0.012 } else { -0.012 };
++            let p = add(add(a, mul(d, t)), mul(perp, off));
++            pen.line(prev, p, [255, 120, 190, 255], 2.0);
++            prev = p;
++        }
++    }
++
++    // Joints: a small cross at the anchor, yellow when motorised.
++    for j in doc.of_kind("joint") {
++        let at = match j.get("at").and_then(Sexp::as_list).map(<[_]>::len) {
++            Some(4) => j.v3("at").unwrap_or_default(),
++            _ => {
++                let a = j.v2("at").unwrap_or_default();
++                [a[0], a[1], 0.0]
++            }
++        };
++        let col = if j.num("motor").is_some() { [250, 220, 60, 255] } else { [245, 245, 250, 255] };
++        let r = 0.02;
++        for ax in 0..3 {
++            let mut d = [0.0; 3];
++            d[ax] = r;
++            pen.line(sub(at, d), add(at, d), col, 2.2);
++        }
++        pen.grow(at);
++    }
++
++    let bounds = (pen.lo[0] <= pen.hi[0]).then(|| {
++        let (a, b) = (m(pen.lo), m(pen.hi));
++        let lo = Vec3::new(a[0].min(b[0]) as f64, a[1].min(b[1]) as f64, a[2].min(b[2]) as f64);
++        let hi = Vec3::new(a[0].max(b[0]) as f64, a[1].max(b[1]) as f64, a[2].max(b[2]) as f64);
++        solidcraft_engine::geom::Aabb3 { min: lo, max: hi }
++    });
++    (pen.sc, bounds)
++}
++
++/// The workspace's ribbon: demos, transport, readout.
++pub(crate) fn ribbon(app: &mut SolveApp, ui: &mut Ui, rect: Rect, _folded: bool) -> Option<bool> {
++    use crate::ui_kit::Button;
++    let mut child = ui.new_child(egui::UiBuilder::new().id_salt("gradiance-ribbon").max_rect(rect));
++    child.set_clip_rect(ui.clip_rect().intersect(rect));
++    child.add_space(((rect.height() - 26.0) / 2.0).max(0.0));
++    let mut load_demo = None;
++    let (mut toggle, mut reset, mut step, mut fit) = (false, false, false, false);
++    egui::ScrollArea::horizontal().id_salt("gradiance-ribbon-scroll").auto_shrink([false, true]).show(&mut child, |ui| {
++        ui.horizontal(|ui| {
++            ui.label("PHYSICS");
++            ui.separator();
++            ui.label("Demo");
++            for (id, label) in DEMOS {
++                let kind = if app.gradiance.demo == id { Button::SmallSelected } else { Button::Small };
++                if crate::ui_kit::button(ui, label, kind).clicked() {
++                    load_demo = Some(id);
++                }
++            }
++            ui.separator();
++            if crate::ui_kit::button(ui, "Fit", Button::Small).clicked() {
++                fit = true;
++            }
++            let play_label = if app.gradiance.playing { "Pause" } else { "Play" };
++            toggle = crate::ui_kit::button(ui, play_label, Button::Small).clicked();
++            step = crate::ui_kit::button(ui, "Step", Button::Small).clicked();
++            reset = crate::ui_kit::button(ui, "Reset", Button::Small).clicked();
++            ui.separator();
++            let g = &app.gradiance;
++            let t = g.sim.as_ref().map_or(0.0, Sim::t);
++            ui.label(format!("t = {t:.2} s   steps {}   {}", g.steps, g.status));
++        });
++    });
++    if let Some(id) = load_demo {
++        load(app, id);
++    }
++    if fit {
++        app.gradiance.fit_delay = 1;
++    }
++    if toggle {
++        app.gradiance.playing = !app.gradiance.playing;
++    }
++    if step {
++        advance(&mut app.gradiance, 1);
++    }
++    if reset {
++        let demo = app.gradiance.demo.clone();
++        load(app, &demo);
++    }
++    None
++}
+diff --git a/crates/ui-egui/src/gradiance_host/geom.rs b/crates/ui-egui/src/gradiance_host/geom.rs
+new file mode 100644
+index 00000000..2dd4d882
+--- /dev/null
++++ b/crates/ui-egui/src/gradiance_host/geom.rs
+@@ -0,0 +1,193 @@
++#![allow(clippy::all, clippy::pedantic, dead_code)]
++//! (Copied from gradiance-app/src/view3d.rs, minus the screen-space picking helpers.)
++//! Pure 3D helpers for the construction-plane view: vector math, body solids
++//! (planar prisms and sphere-shell slabs as convex faces), the world-anchored
++//! procedural scale grid (exact clipping of world planes against each convex
++//! face) and wire spheres.
++
++use gradiance_doc::analysis::{Frame, V3};
++
++pub fn sub(a: V3, b: V3) -> V3 {
++    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
++}
++pub fn add(a: V3, b: V3) -> V3 {
++    [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
++}
++pub fn mul(a: V3, s: f64) -> V3 {
++    [a[0] * s, a[1] * s, a[2] * s]
++}
++pub fn dot(a: V3, b: V3) -> f64 {
++    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
++}
++pub fn cross(a: V3, b: V3) -> V3 {
++    [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
++}
++pub fn unit(a: V3) -> V3 {
++    let n = dot(a, a).sqrt();
++    if n > 1e-12 { mul(a, 1.0 / n) } else { [0.0, 0.0, 1.0] }
++}
++pub fn dist(a: V3, b: V3) -> f64 {
++    dot(sub(a, b), sub(a, b)).sqrt()
++}
++pub fn quat_rot(q: [f64; 4], v: V3) -> V3 {
++    let u = [q[0], q[1], q[2]];
++    let t = mul(cross(u, v), 2.0);
++    add(add(v, mul(t, q[3])), cross(u, t))
++}
++pub fn fmt3(v: V3) -> String {
++    format!("(v {:.5} {:.5} {:.5})", v[0], v[1], v[2])
++}
++
++/// Minor / major world spacing so minor lines stay ~12-40 px apart.
++pub fn grid_steps(scale: f32) -> (f64, f64) {
++    let mut minor = 0.001;
++    'o: for e in -4..4 {
++        for m in [1.0, 2.0, 5.0] {
++            let s = m * 10f64.powi(e);
++            if s * scale as f64 >= 12.0 {
++                minor = s;
++                break 'o;
++            }
++        }
++    }
++    let mut major = 1e-4;
++    while major < 2.5 * minor - 1e-12 {
++        major *= 10.0;
++    }
++    (minor, major)
++}
++
++pub fn profile(kind: &str, n: &dyn Fn(usize) -> f64) -> Vec<[f64; 2]> {
++    match kind {
++        "circle" => (0..20).map(|k| { let a = k as f64 * std::f64::consts::TAU / 20.0; [n(1) * a.cos(), n(1) * a.sin()] }).collect(),
++        "capsule" => {
++            let (l, r) = (n(1) / 2.0, n(2));
++            let mut v: Vec<[f64; 2]> = (0..=8).map(|k| { let a = -std::f64::consts::FRAC_PI_2 + k as f64 * std::f64::consts::PI / 8.0; [l + r * a.cos(), r * a.sin()] }).collect();
++            v.extend((0..=8).map(|k| { let a = std::f64::consts::FRAC_PI_2 + k as f64 * std::f64::consts::PI / 8.0; [-l + r * a.cos(), r * a.sin()] }));
++            v
++        }
++        _ => vec![[-n(1) / 2.0, -n(2) / 2.0], [n(1) / 2.0, -n(2) / 2.0], [n(1) / 2.0, n(2) / 2.0], [-n(1) / 2.0, n(2) / 2.0]],
++    }
++}
++
++pub struct Solid {
++    pub faces: Vec<Vec<V3>>,
++    pub verts: Vec<V3>,
++    /// Frame at the body centre: x/y in-plane (east/north on a sphere), n outward/toward the viewer side.
++    pub basis: Frame,
++}
++
++pub enum Place<'a> {
++    Plane(&'a Frame),
++    Sphere(&'a Frame, f64),
++}
++
++/// The profile extruded over [near, far] at its true depth, as convex faces.
++pub fn build(place: &Place, u: f64, v: f64, ang: f64, near: f64, far: f64, prof: &[[f64; 2]]) -> Solid {
++    let (ca, sa) = (ang.cos(), ang.sin());
++    let p2: Vec<[f64; 2]> = prof.iter().map(|p| [p[0] * ca - p[1] * sa, p[0] * sa + p[1] * ca]).collect();
++    let mid = (near + far) / 2.0;
++    let (np, fp, basis): (Vec<V3>, Vec<V3>, Frame) = match place {
++        Place::Plane(f) => (
++            p2.iter().map(|p| f.world(u + p[0], v + p[1], near)).collect(),
++            p2.iter().map(|p| f.world(u + p[0], v + p[1], far)).collect(),
++            Frame { o: f.world(u, v, mid), x: f.x, y: f.y, n: f.n },
++        ),
++        Place::Sphere(f, r) => {
++            let (clo, slo, cla, sla) = (u.cos(), u.sin(), v.cos(), v.sin());
++            let dir = [cla * clo, cla * slo, sla];
++            let east = [-slo, clo, 0.0];
++            let north = [-sla * clo, -sla * slo, cla];
++            let rot = |l: V3| add(add(mul(f.x, l[0]), mul(f.y, l[1])), mul(f.n, l[2]));
++            let pt = |d: f64, p: [f64; 2]| add(f.o, rot(add(add(mul(dir, r + d), mul(east, p[0])), mul(north, p[1]))));
++            (
++                p2.iter().map(|p| pt(near, *p)).collect(),
++                p2.iter().map(|p| pt(far, *p)).collect(),
++                Frame { o: pt(mid, [0.0, 0.0]), x: rot(east), y: rot(north), n: rot(dir) },
++            )
++        }
++    };
++    let n = np.len();
++    let mut faces = vec![np.clone(), fp.clone()];
++    for i in 0..n {
++        let j = (i + 1) % n;
++        faces.push(vec![np[i], np[j], fp[j], fp[i]]);
++    }
++    let mut verts = np;
++    verts.extend(fp);
++    Solid { faces, verts, basis }
++}
++
++/// Outward unit normal of a convex face of a solid centred at `c`.
++pub fn face_normal(face: &[V3], c: V3) -> V3 {
++    let n = unit(cross(sub(face[1], face[0]), sub(face[2], face[0])));
++    let cen = mul(face.iter().fold([0.0; 3], |a, p| add(a, *p)), 1.0 / face.len() as f64);
++    if dot(n, sub(cen, c)) < 0.0 { mul(n, -1.0) } else { n }
++}
++
++pub fn centroid(face: &[V3]) -> V3 {
++    mul(face.iter().fold([0.0; 3], |a, p| add(a, *p)), 1.0 / face.len().max(1) as f64)
++}
++
++/// World-anchored grid lines on one convex planar face: for each world axis a
++/// and each k, the plane x_a = k*s is intersected with the face polygon, so
++/// segments end exactly on the face edges and continue across adjacent faces.
++pub fn face_grid(poly: &[V3], s: f64, major: f64, out: &mut Vec<(V3, V3, bool)>) {
++    let n = poly.len();
++    for a in 0..3 {
++        let lo = poly.iter().map(|p| p[a]).fold(f64::MAX, f64::min);
++        let hi = poly.iter().map(|p| p[a]).fold(f64::MIN, f64::max);
++        if hi - lo < 1e-9 {
++            continue;
++        }
++        let (k0, k1) = ((lo / s).ceil() as i64, (hi / s).floor() as i64);
++        if k1 - k0 > 300 {
++            continue;
++        }
++        for k in k0..=k1 {
++            let c = k as f64 * s;
++            if c - lo < 1e-9 || hi - c < 1e-9 {
++                continue;
++            }
++            let mut pts: Vec<V3> = vec![];
++            for i in 0..n {
++                let (p, q) = (poly[i], poly[(i + 1) % n]);
++                let (dp, dq) = (p[a] - c, q[a] - c);
++                if (dp < 0.0 && dq > 0.0) || (dp > 0.0 && dq < 0.0) {
++                    let t = dp / (dp - dq);
++                    pts.push(add(p, mul(sub(q, p), t)));
++                } else if dp == 0.0 {
++                    pts.push(p);
++                }
++            }
++            let mut best: Option<(f64, V3, V3)> = None;
++            for i in 0..pts.len() {
++                for j in i + 1..pts.len() {
++                    let d = dist(pts[i], pts[j]);
++                    if best.is_none_or(|b| d > b.0) {
++                        best = Some((d, pts[i], pts[j]));
++                    }
++                }
++            }
++            if let Some((d, p, q)) = best
++                && d > 1e-9
++            {
++                let is_major = ((c / major).round() * major - c).abs() < major * 1e-6;
++                out.push((p, q, is_major));
++            }
++        }
++    }
++}
++
++/// Lat/long wire sphere as polylines of world points.
++pub fn sphere_wire(f: &Frame, r: f64) -> Vec<Vec<V3>> {
++    let w = |lon: f64, lat: f64| add(f.o, add(add(mul(f.x, r * lat.cos() * lon.cos()), mul(f.y, r * lat.cos() * lon.sin())), mul(f.n, r * lat.sin())));
++    let mut out = vec![];
++    for d in [-60.0f64, -30.0, 0.0, 30.0, 60.0] {
++        out.push((0..=48).map(|k| w(k as f64 * std::f64::consts::TAU / 48.0, d.to_radians())).collect());
++    }
++    for m in 0..12 {
++        out.push((0..=24).map(|k| w(m as f64 * std::f64::consts::TAU / 12.0, (-90.0 + k as f64 * 7.5f64).to_radians())).collect());
++    }
++    out
++}
+diff --git a/crates/ui-egui/src/lib.rs b/crates/ui-egui/src/lib.rs
+index 520a9b83..77e12ff3 100644
+--- a/crates/ui-egui/src/lib.rs
++++ b/crates/ui-egui/src/lib.rs
+@@ -386,6 +386,7 @@ mod plugin_themes_tests;
+ pub(crate) mod plugin_tint;
+ pub(crate) mod plugin_updates;
+ pub(crate) mod plugin_workspaces;
++pub(crate) mod gradiance_host;
+ pub(crate) mod plugins;
+ pub mod point_clouds;
+ pub mod policy;
+@@ -1419,6 +1420,7 @@ pub struct SolveApp {
+     pub(crate) plugins: app_plugins::State,
+     plugin_slots: plugin_slots::State,
+     pub(crate) plugin_workspaces: plugin_workspaces::State,
++    pub(crate) gradiance: gradiance_host::State,
+     /// The agent cursor acting out control requests.
+     pub agent: agent_cursor::AgentCursor,
+     /// The agent chat panel (docs/design/in-app-agent-chat.md).
+@@ -1795,6 +1797,7 @@ impl SolveApp {
+             plugins: Default::default(),
+             plugin_slots: Default::default(),
+             plugin_workspaces: Default::default(),
++            gradiance: Default::default(),
+             agent: Default::default(),
+             shots: solidcraft_control_egui::screenshot::Shots::new("no frame was presented (window hidden?); use ui.render"),
+             shot_guards: std::collections::HashMap::new(),
+@@ -5962,6 +5965,7 @@ impl SolveApp {
+         easyprint_ui::tick(self, ctx);
+         render_workspace::sync_backend(self);
+         render_workspace::tick(self, ctx);
++        gradiance_host::tick(self, ctx);
+         parts_library::tick(self, ctx);
+         file_load::tick(self, ctx);
+         dialogs_insert_drawing::tick(self);
+diff --git a/crates/ui-egui/src/toolbar.rs b/crates/ui-egui/src/toolbar.rs
+index cdd0f053..7e1d5c19 100644
+--- a/crates/ui-egui/src/toolbar.rs
++++ b/crates/ui-egui/src/toolbar.rs
+@@ -1471,7 +1471,7 @@ pub(crate) const RENDER_JOBS: [&str; 2] = ["render.start", "render.cancel"];
+ 
+ /// Plugin workspaces draw a separate, manifest-owned ribbon.
+ pub(crate) fn builtin_ribbon_tabs(app: &SolveApp) -> Vec<&'static str> {
+-    if crate::plugin_workspaces::active_id(app).is_some() { Vec::new() } else { crate::workspace::visible_tabs(app) }
++    if crate::plugin_workspaces::active_id(app).is_some() || crate::gradiance_host::active(app) { Vec::new() } else { crate::workspace::visible_tabs(app) }
+ }
+ 
+ /// Returns `Some(already shown)` when a tab was clicked.
+@@ -2222,7 +2222,7 @@ fn ribbon_contents(app: &mut SolveApp, ui: &mut egui::Ui, shape: RibbonShape) ->
+         }
+         let render = crate::render_workspace::active(app);
+         let drawing = crate::drawing_workspace::active(app) || crate::workspace::sheet_scope(app);
+-        let plugin_workspace = app.plugin_workspaces.active_label();
++        let plugin_workspace = app.gradiance.active_label().or_else(|| app.plugin_workspaces.active_label());
+         let switcher = app_bar::Switcher {
+             name: if let Some((name, _)) = plugin_workspace.as_ref() {
+                 name
+@@ -2262,6 +2262,9 @@ fn ribbon_contents(app: &mut SolveApp, ui: &mut egui::Ui, shape: RibbonShape) ->
+             crate::context_menu::open_for(app, at, crate::context_menu::Target::WorkspaceOptions);
+         }
+         crate::scenario::publish_rect("toolbar", r);
++        if crate::gradiance_host::active(app) {
++            return crate::gradiance_host::ribbon(app, ui, Rect::from_min_max(pos2(ribbon_left, r.top()), r.max), folded);
++        }
+         if crate::plugin_workspaces::active_id(app).is_some() {
+             return crate::plugin_workspaces::ribbon(app, ui, Rect::from_min_max(pos2(ribbon_left, r.top()), r.max), folded);
+         }
+diff --git a/crates/ui-egui/src/viewport.rs b/crates/ui-egui/src/viewport.rs
+index 05f4a90e..be147c97 100644
+--- a/crates/ui-egui/src/viewport.rs
++++ b/crates/ui-egui/src/viewport.rs
+@@ -12248,8 +12248,8 @@ fn show_view(app: &mut SolveApp, ui: &mut egui::Ui) {
+             sketch_slot: app.viewport.sketch_slot.clone(),
+             hl_key: app.viewport.hl_key,
+             hl_slot: app.viewport.hl_slot.clone(),
+-            pv_key: app.preview.key,
+-            pv_slot: app.preview.slot.clone(),
++            pv_key: crate::gradiance_host::preview_override(app).map_or(app.preview.key, |o| o.0),
++            pv_slot: crate::gradiance_host::preview_override(app).map_or_else(|| app.preview.slot.clone(), |o| o.1),
+             pv_hide: app.preview.rolled_back,
+             preview_bounds: (app.preview.active && !app.preview.rolled_back).then_some(solidcraft_engine::render::view_bounds(&app.preview.bounds)),
+             clip,
+diff --git a/crates/ui-egui/src/workspace.rs b/crates/ui-egui/src/workspace.rs
+index 12ba8b3f..bb81dbc2 100644
+--- a/crates/ui-egui/src/workspace.rs
++++ b/crates/ui-egui/src/workspace.rs
+@@ -62,9 +62,16 @@ pub fn enter(app: &mut crate::SolveApp, workspace: &str) -> Result<(), String> {
+     if workspace.starts_with("plugin:") {
+         return crate::plugin_workspaces::enter(app, workspace);
+     }
++    if workspace == "physics" {
++        if let Some(reason) = crate::plugin_workspaces::leave_best_effort(app) {
++            app.messages.push(&reason, true, crate::now_ms());
++        }
++        return crate::gradiance_host::enter(app);
++    }
+     if !matches!(workspace, "design" | "render" | "drawing") {
+         return Err(tr!(app, "ui.plugin_workspace.unknown").to_owned());
+     }
++    crate::gradiance_host::leave(app);
+     // Leaving is best effort: a plugin workspace that cannot restore its layout must never trap
+     // the user away from the built-in workspaces.
+     if let Some(reason) = crate::plugin_workspaces::leave_best_effort(app) {
