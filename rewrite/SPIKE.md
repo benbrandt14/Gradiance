@@ -116,6 +116,8 @@ The full write-ups are in `docs/spikes/`. Each was built as its own crate or exa
 
 **Implied design:** one world with frames as dynamic bodies. A frame whose motion keeps its plane orientation (axis-aligned, rotating about its normal, translating) uses LockedAxes, which is exact and fast. A frame that tilts, or tilts *while moving*, uses GenericJoint-to-frame and inherits its softness. The remaining gap is a stiff planar lock in an arbitrary, moving orientation. Options: (a) accept soft tilted frames (stack height limited); (b) build M4's custom cross-frame contact layer; (c) fork Rapier so locked axes take a reference frame (its effective inverse mass is per-world-axis diagonal, so that change is not local). See `docs/spikes/S-10.md`.
 
+**Decision (owner, for this spike): soft tilted frames (a).** Frames will eventually stand in arbitrary relations, possibly spherical. Whether a frame's contents should be planar-constrained 3D at all, or a reduced frame-local simulation with layers as collision groups, is open and laid out in `docs/frames-design.md`.
+
 ## Questions that need your intent
 
 Revised after round 2. The old questions on tilted planes and stacks are answered by measurement: rebase tilted planes, and use 8 iterations.
