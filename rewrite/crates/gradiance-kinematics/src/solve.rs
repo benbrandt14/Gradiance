@@ -218,6 +218,31 @@ impl System {
         Solved { converged: residual < tol.max(1e-7), residual, iters }
     }
 
+
+    /// Smallest non-trivial singular value of the hard-row Jacobian: the
+    /// `nullity`-th smallest sqrt-eigenvalue of JᵀJ, plus the current nullity
+    /// (eigenvalues < 1e-12). A drop toward 0 is a bifurcation (S-12 item 1).
+    /// Dense Jacobi eigen-solve: only called at suspected branch events.
+    pub fn sigma_min(&self, nullity: usize) -> (f64, usize) {
+        let (idx, n) = self.unknown_index();
+        let rows: Vec<Row> = self.rows(0.0).into_iter().filter(|r| r.w == 1.0).collect();
+        let j = self.jacobian(&rows, &idx, n);
+        let mut a = vec![vec![0.0; n]; n];
+        for row in &j {
+            for p in 0..n {
+                if row[p] != 0.0 {
+                    for q in 0..n {
+                        a[p][q] += row[p] * row[q];
+                    }
+                }
+            }
+        }
+        let mut ev = jacobi_eigs(a);
+        ev.sort_by(f64::total_cmp);
+        let null = ev.iter().filter(|e| **e < 1e-12).count();
+        (ev.get(nullity).copied().unwrap_or(0.0).max(0.0).sqrt(), null)
+    }
+
     /// Instantaneous mobility: unknowns − rank(J) over the hard rows, and the
     /// redundant row count (rows − rank).
     pub fn mobility(&self) -> Mobility {
@@ -289,4 +314,38 @@ pub fn rank(m: &[Vec<f64>], tol: f64) -> usize {
         r += 1;
     }
     r
+}
+
+/// Eigenvalues of a symmetric matrix by cyclic Jacobi sweeps.
+pub fn jacobi_eigs(mut a: Vec<Vec<f64>>) -> Vec<f64> {
+    let n = a.len();
+    for _ in 0..60 {
+        let off: f64 = (0..n).flat_map(|p| (p + 1..n).map(move |q| (p, q))).map(|(p, q)| a[p][q] * a[p][q]).sum();
+        if off < 1e-26 {
+            break;
+        }
+        for p in 0..n {
+            for q in p + 1..n {
+                if a[p][q].abs() < 1e-300 {
+                    continue;
+                }
+                let th = (a[q][q] - a[p][p]) / (2.0 * a[p][q]);
+                let t = th.signum() / (th.abs() + (th * th + 1.0).sqrt());
+                let t = if th == 0.0 { 1.0 } else { t };
+                let c = 1.0 / (t * t + 1.0).sqrt();
+                let sn = t * c;
+                for k in 0..n {
+                    let (akp, akq) = (a[k][p], a[k][q]);
+                    a[k][p] = c * akp - sn * akq;
+                    a[k][q] = sn * akp + c * akq;
+                }
+                for k in 0..n {
+                    let (apk, aqk) = (a[p][k], a[q][k]);
+                    a[p][k] = c * apk - sn * aqk;
+                    a[q][k] = sn * apk + c * aqk;
+                }
+            }
+        }
+    }
+    (0..n).map(|i| a[i][i]).collect()
 }

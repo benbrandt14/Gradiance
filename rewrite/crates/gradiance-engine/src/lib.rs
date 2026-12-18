@@ -2,6 +2,7 @@
 //! fixture scenes. Every surface (Lisp, MCP, CLI, UI) goes through `registry()`.
 
 pub mod fixtures;
+pub mod material;
 pub mod skeleton;
 
 use gradiance_doc::analysis;
@@ -107,15 +108,28 @@ fn trace_point(c: &OpCtx) -> Result<(skeleton::Lowered, usize), OpError> {
 pub fn registry() -> Arc<Registry> {
     let mut r = core_registry();
     r.add("check", OpKind::Query, "(check)", "DOF, mobility, loops, recognized mechanisms, nogoods, assumed defaults, warnings.", |c| Ok(envelope(c.doc, "kinematic+geometry", check(c.doc), json!({}))));
+    r.add("material", OpKind::Query, "(material #:query k|rollout #:duration s)", "Which assumed defaults/inferences actually move the answer: perturb each (numbers +-10 %, enums to the alternative) and keep those changing the headline (K: trace > 1 mm, Grashof class, mobility; rollout: final position > 1 mm).", |c| {
+        let secs = c.args.kw_num("duration").unwrap_or(2.0);
+        let rollout = c.args.kw.get("query").and_then(|q| q.as_sym()) == Some("rollout");
+        let head: Box<dyn Fn(&Document) -> material::Head> = if rollout { Box::new(move |d| material::headline_l(d, secs)) } else { Box::new(material::headline_k) };
+        let rep = material::material_assumptions(c.doc, &*head);
+        Ok(envelope(c.doc, if rollout { "live" } else { "kinematic" }, json!({"all": rep.all, "material": rep.material, "immaterial": rep.immaterial, "unchecked": rep.unchecked, "evals": rep.evals, "ms": rep.ms, "items": rep.items.iter().map(material::Material::to_json).collect::<Vec<_>>()}), json!({})))
+    });
     r.add("trace", OpKind::Query, "(trace point #:samples n)", "Path of a point over one driver cycle (K rung).", |c| {
         let (lo, i) = trace_point(c)?;
         let n = c.args.kw_num("samples").unwrap_or(120.0) as usize;
         let t0 = std::time::Instant::now();
         let t = mech::trace(&lo.sys, i, n);
-        let r = json!({"points": t.pts, "dead_points_rad": t.dead, "full_cycle": t.full_cycle, "branch_jumps": t.jumps, "ms": t0.elapsed().as_secs_f64()*1e3});
+        let r = json!({"points": t.pts, "dead_points_rad": t.dead, "full_cycle": t.full_cycle, "branch_jumps": t.jumps, "branch_flips": t.branch_flips, "ms": t0.elapsed().as_secs_f64()*1e3});
         let mut warn = vec![];
         if !t.jumps.is_empty() {
-            warn.push(format!("possible branch flip at samples {:?}", t.jumps));
+            warn.push(format!("possible branch jump at samples {:?}", t.jumps));
+        }
+        if !t.branch_flips.is_empty() {
+            warn.push(format!("assembly branch flip at samples {:?} (Grashof change point / singular configuration): the curve continues on the other branch", t.branch_flips));
+        }
+        if c.args.kw_num("material").is_some_and(|m| m != 0.0) {
+            return Ok(material::envelope_material(c.doc, "kinematic", r, json!({"warnings": warn}), &material::headline_k));
         }
         Ok(envelope(c.doc, "kinematic", r, json!({"warnings": warn})))
     });
@@ -215,7 +229,21 @@ pub fn registry() -> Arc<Registry> {
         let id = c.pos_node(0)?;
         let (lo, i) = trace_point(c)?;
         let kt = mech::trace(&lo.sys, i, 720);
-        let mut sim = Sim::compile(c.doc, PlanarMode::Auto);
+        let mut opts = gradiance_sim::SimOpts::default();
+        if let Some(m) = c.args.kw_num("multibody") {
+            opts.multibody = m != 0.0;
+        }
+        let mut sim = Sim::compile_opts(c.doc, PlanarMode::Auto, opts);
+        // S-12 measurement knobs: solver iterations, internal PGS iterations, step.
+        if let Some(n) = c.args.kw_num("iters") {
+            sim.world.integration_parameters.num_solver_iterations = n as usize;
+        }
+        if let Some(n) = c.args.kw_num("pgs") {
+            sim.world.integration_parameters.num_internal_pgs_iterations = n as usize;
+        }
+        if let Some(h) = c.args.kw_num("hz") {
+            sim.world.integration_parameters.dt = (1.0 / h) as f32;
+        }
         let secs = c.args.kw_num("seconds").unwrap_or(2.0);
         let steps = (secs / sim.world.integration_parameters.dt as f64) as u64;
         let mut worst = 0.0f64;

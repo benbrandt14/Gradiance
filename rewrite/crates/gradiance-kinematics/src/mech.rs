@@ -12,6 +12,13 @@ pub struct Trace {
     /// Samples where a point jumped more than 8x the median step: a possible
     /// silent branch flip (DR-16: "sweeps never flip branches silently").
     pub jumps: Vec<usize>,
+    /// Branch flips (S-12): sample indices where an elbow's orientation sign
+    /// changed while the Jacobian went (near-)singular in between — the
+    /// bifurcation a Grashof change point is. Never silent: a non-empty list
+    /// means the curve crosses onto the other assembly branch.
+    pub branch_flips: Vec<usize>,
+    /// Smallest σ_min seen at refined events divided by the start σ_min.
+    pub min_sigma_ratio: f64,
     /// Whether the driver completed a full turn.
     pub full_cycle: bool,
     /// Every point at every sample (for transmission readouts, ghosts).
@@ -48,6 +55,37 @@ pub fn measured_theta(sys: &System, ci: usize) -> f64 {
     }
 }
 
+const SUBSTEPS: usize = 8;
+
+/// Elbow triples (a, m, c): two bars meeting at `m`, ends not both fixed and
+/// not joined by a third bar (a rigid triangle cannot flip).
+fn elbows(sys: &System) -> Vec<(usize, usize, usize)> {
+    let mut edges = Vec::new();
+    for (c, _) in &sys.cons {
+        if let Con::Dist { a, b, .. } = c {
+            edges.push((*a, *b));
+        }
+    }
+    let has = |x: usize, y: usize| edges.iter().any(|&(p, q)| (p == x && q == y) || (p == y && q == x));
+    let mut out = Vec::new();
+    for m in 0..sys.pts.len() {
+        let nb: Vec<usize> = edges.iter().filter_map(|&(p, q)| if p == m { Some(q) } else if q == m { Some(p) } else { None }).collect();
+        for i in 0..nb.len() {
+            for k in i + 1..nb.len() {
+                let (a, c) = (nb[i], nb[k]);
+                if a != c && !(sys.fixed[a] && sys.fixed[c]) && !has(a, c) {
+                    out.push((a, m, c));
+                }
+            }
+        }
+    }
+    out
+}
+
+fn elbow_cross(p: &[V3], &(a, m, c): &(usize, usize, usize)) -> V3 {
+    crate::solve::cross(sub(p[m], p[a]), sub(p[c], p[m]))
+}
+
 /// Sweep the driver one turn from its current angle, following the branch.
 /// On a dead point, sweep back the other way (a rocker input oscillates).
 pub fn trace(sys: &System, point: usize, samples: usize) -> Trace {
@@ -64,6 +102,28 @@ pub fn trace(sys: &System, point: usize, samples: usize) -> Trace {
         set_theta(&mut s, ci, th0[k]);
     }
     s.solve(30, 1e-10);
+    let elb = elbows(&s);
+    let refs: Vec<V3> = elb.iter().map(|e| elbow_cross(&s.pts, e)).collect();
+    let mut last_sign: Vec<i8> = vec![0; elb.len()];
+    let mut sign_of = |pts: &[V3], last: &mut Vec<i8>| -> Vec<usize> {
+        let mut changed = Vec::new();
+        for (i, e) in elb.iter().enumerate() {
+            let cr = elbow_cross(pts, e);
+            let d = dot(cr, refs[i]);
+            let sc = (norm(cr) * norm(refs[i])).max(1e-300);
+            let sg = if d.abs() / sc < 1e-6 { 0 } else if d > 0.0 { 1 } else { -1 };
+            if sg != 0 {
+                if last[i] != 0 && last[i] != sg {
+                    changed.push(i);
+                }
+                last[i] = sg;
+            }
+        }
+        changed
+    };
+    sign_of(&s.pts, &mut last_sign);
+    let (sig0, null0) = if elb.is_empty() || s.pts.len() > 20 { (1.0, 0) } else { let (_, n0) = s.sigma_min(0); let n0 = n0.min(8); (s.sigma_min(n0).0.max(1e-12), n0) };
+    out.min_sigma_ratio = 1.0;
     let step = std::f64::consts::TAU / samples as f64;
     let mut dir = 1.0;
     let mut delta = 0.0;
@@ -77,6 +137,38 @@ pub fn trace(sys: &System, point: usize, samples: usize) -> Trace {
         }
         let r = trial.solve(30, 1e-9);
         if r.converged {
+            let mut probe = last_sign.clone();
+            let changed = sign_of(&trial.pts, &mut probe);
+            // Refine only where an orientation sign changed: re-sweep the
+            // interval in 8 sub-steps from the previous sample and watch σ_min.
+            // A legit elbow pass through straight keeps σ healthy (not a flip);
+            // a bifurcation (change point) sends σ to ~0 (flip).
+            let sing_dip;
+            if !changed.is_empty() {
+                let mut sub_s = s.clone();
+                let mut min_sig = f64::INFINITY;
+                let mut all_ok = true;
+                for q in 1..=SUBSTEPS {
+                    let th = delta + dir * step * q as f64 / SUBSTEPS as f64;
+                    for (k, &ci) in cranks.iter().enumerate() {
+                        set_theta(&mut sub_s, ci, th0[k] + th);
+                    }
+                    if !sub_s.solve(30, 1e-10).converged {
+                        all_ok = false;
+                        break;
+                    }
+                    if sub_s.pts.len() <= 40 {
+                        min_sig = min_sig.min(sub_s.sigma_min(null0).0);
+                    }
+                }
+                let ratio = if min_sig.is_finite() { min_sig / sig0 } else { 0.0 };
+                out.min_sigma_ratio = out.min_sigma_ratio.min(ratio);
+                sing_dip = !all_ok || ratio < 0.3 || sub_s.pts.len() > 40;
+                if sing_dip {
+                    out.branch_flips.push(out.pts.len());
+                }
+            }
+            last_sign = probe;
             s = trial;
             delta = next;
             turned += step;

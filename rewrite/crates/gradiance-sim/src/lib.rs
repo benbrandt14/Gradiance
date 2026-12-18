@@ -22,7 +22,7 @@ use gradiance_doc::defaults::resolve;
 use gradiance_doc::model::{Document, NodeId, as_number};
 use rapier3d::glamx::{Mat3, Quat};
 use rapier3d::prelude::*;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Contact hook: rejects same-frame pairs whose bands merely touch. Only
 /// attached to colliders when `FilterMode::Hook` is asked for, or when more
@@ -75,11 +75,29 @@ pub struct SimOpts {
     pub filter: FilterMode,
     /// Hold sphere-frame bodies with multibody spherical joints instead of impulse joints.
     pub sphere_multibody: bool,
+    /// S-12: compile tree-topology planar linkages (hinge/weld joints chained
+    /// to the ground or a static body) as Rapier multibodies: one fixed anchor
+    /// per chain, damping zeroed, joint frames world-aligned at the authored
+    /// pose, each loop closed by one impulse joint.
+    pub multibody: bool,
+    /// S-12: spring integration (see `SpringMode`).
+    pub spring: SpringMode,
+}
+
+/// How springs are integrated (S-12 item 3).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum SpringMode {
+    /// Explicit force from the start-of-step state (S-11; unstable at omega*dt > ~0.05 with substeps).
+    Explicit,
+    /// Semi-implicit: the force is linearised about the end-of-step state
+    /// (`F = F0 - h (k + c/h...)`-style implicit-Euler correction) applied as an
+    /// impulse with the effective mass along the spring.
+    Implicit,
 }
 
 impl Default for SimOpts {
     fn default() -> Self {
-        SimOpts { filter: FilterMode::Groups, sphere_multibody: false }
+        SimOpts { filter: FilterMode::Groups, sphere_multibody: false, multibody: true, spring: SpringMode::Implicit }
     }
 }
 
@@ -148,6 +166,10 @@ pub struct Sim {
     pub group_bits: usize,
     pub hooked: usize,
     building: Vec<NodeId>,
+    mb_set: BTreeSet<NodeId>,
+    mb_ok: BTreeSet<NodeId>,
+    /// Bodies held as multibody links, and how many multibodies were made.
+    pub mb_bodies: Vec<RigidBodyHandle>,
     cols: Vec<(ColliderHandle, (NodeId, f64, f64))>,
 }
 
@@ -178,7 +200,108 @@ pub struct Snapshot {
 const NEUTRAL: u32 = 1 << 31;
 
 
+/// Bodies eligible for multibody links: members of a joint component that
+/// touches the ground (or a static body) and holds only hinge/weld joints.
+fn multibody_set(doc: &Document) -> BTreeSet<NodeId> {
+    let is_static = |id: NodeId| resolve(doc, id, "motion").and_then(|(v, _)| v.as_sym().map(str::to_owned)).as_deref() == Some("static");
+    let mut parent: BTreeMap<NodeId, NodeId> = BTreeMap::new();
+    fn find(p: &mut BTreeMap<NodeId, NodeId>, x: NodeId) -> NodeId {
+        let q = *p.entry(x).or_insert(x);
+        if q == x { x } else { let r = find(p, q); p.insert(x, r); r }
+    }
+    let mut bad: BTreeSet<NodeId> = BTreeSet::new();
+    let mut anchored: BTreeSet<NodeId> = BTreeSet::new();
+    let mut js = vec![];
+    for j in doc.of_kind("joint") {
+        let Some(b) = j.refr("b") else { continue };
+        let kind = resolve(doc, j.id, "kind").and_then(|(v, _)| v.as_sym().map(str::to_owned)).unwrap_or_default();
+        let a = j.refr("a").filter(|a| !is_static(*a));
+        js.push((a, b, kind, a.is_none()));
+        if let Some(a) = a {
+            let (ra, rb) = (find(&mut parent, a), find(&mut parent, b));
+            parent.insert(ra, rb);
+        } else {
+            find(&mut parent, b);
+        }
+    }
+    for (a, b, kind, grounded) in &js {
+        let r = find(&mut parent, *b);
+        let _ = a;
+        if !(kind == "hinge" || kind == "weld" || kind.is_empty()) || is_static(*b) {
+            bad.insert(r);
+        }
+        if *grounded {
+            anchored.insert(r);
+        }
+    }
+    let bad: BTreeSet<NodeId> = bad.into_iter().map(|r| find(&mut parent, r)).collect();
+    let anchored: BTreeSet<NodeId> = anchored.into_iter().map(|r| find(&mut parent, r)).collect();
+    let ids: Vec<NodeId> = parent.keys().copied().collect();
+    ids.into_iter().filter(|id| { let r = find(&mut parent, *id); anchored.contains(&r) && !bad.contains(&r) }).collect()
+}
+
 impl Sim {
+    /// Spanning forest of the joint graph over `mb_ok` bodies: joint id ->
+    /// (child is `a`, parent is the ground-like end). Joints left out close loops.
+    fn plan_multibody(&self, doc: &Document) -> BTreeMap<NodeId, (bool, bool)> {
+        let mut plan = BTreeMap::new();
+        let mut in_tree: std::collections::HashSet<RigidBodyHandle> = Default::default();
+        let ground_like = |h: RigidBodyHandle| h == self.ground || self.world.bodies[h].is_fixed();
+        let joints: Vec<_> = doc.of_kind("joint").collect();
+        // One anchor per chain: a chain is a component of the body-body joint
+        // graph, and only its first ground joint roots it; any other ground
+        // joint closes a loop (impulse).
+        let mut comp: BTreeMap<NodeId, NodeId> = BTreeMap::new();
+        fn root(c: &mut BTreeMap<NodeId, NodeId>, x: NodeId) -> NodeId {
+            let q = *c.entry(x).or_insert(x);
+            if q == x { x } else { let r = root(c, q); c.insert(x, r); r }
+        }
+        for j in &joints {
+            if let (Some(a), Some(b)) = (j.refr("a"), j.refr("b")) {
+                let (ra, rb) = (root(&mut comp, a), root(&mut comp, b));
+                comp.insert(ra, rb);
+            }
+        }
+        let mut rooted: BTreeSet<NodeId> = BTreeSet::new();
+        loop {
+            let mut progress = false;
+            for j in &joints {
+                if plan.contains_key(&j.id) {
+                    continue;
+                }
+                let Some(nb) = j.refr("b") else { continue };
+                let Some(&hb) = self.bodies.get(&nb) else { continue };
+                let ha = j.refr("a").and_then(|a| self.bodies.get(&a)).copied().unwrap_or(self.ground);
+                let okb = self.mb_ok.contains(&nb);
+                let oka = ground_like(ha) || j.refr("a").is_some_and(|a| self.mb_ok.contains(&a));
+                if !okb || !oka {
+                    continue;
+                }
+                let kind = resolve(doc, j.id, "kind").and_then(|(v, _)| v.as_sym().map(str::to_owned)).unwrap_or_default();
+                if !(kind == "hinge" || kind == "weld" || kind.is_empty()) {
+                    continue;
+                }
+                if ground_like(ha) && !in_tree.contains(&hb) && rooted.insert(root(&mut comp, nb)) {
+                    plan.insert(j.id, (false, true));
+                    in_tree.insert(hb);
+                    progress = true;
+                } else if !ground_like(ha) && in_tree.contains(&ha) && !in_tree.contains(&hb) {
+                    plan.insert(j.id, (false, false));
+                    in_tree.insert(hb);
+                    progress = true;
+                } else if !ground_like(ha) && in_tree.contains(&hb) && !in_tree.contains(&ha) {
+                    plan.insert(j.id, (true, false));
+                    in_tree.insert(ha);
+                    progress = true;
+                }
+            }
+            if !progress {
+                break;
+            }
+        }
+        plan
+    }
+
     pub fn compile(doc: &Document, mode: PlanarMode) -> Sim {
         Sim::compile_opts(doc, mode, SimOpts::default())
     }
@@ -320,7 +443,11 @@ impl Sim {
         let held_static = motion == "static" && on_moving;
         let aligned = pf.axis_aligned();
         let mut locked = false;
-        if planar && sphere.is_none() && motion != "static" && !on_moving && self.mode == PlanarMode::Auto && let Some(k) = aligned {
+        let in_mb = self.mb_set.contains(&id) && sphere.is_none() && !on_moving && motion != "static" && motion != "kinematic";
+        if in_mb {
+            self.mb_ok.insert(id);
+        }
+        if planar && sphere.is_none() && motion != "static" && !on_moving && !in_mb && self.mode == PlanarMode::Auto && let Some(k) = aligned {
             let mut la = [LockedAxes::TRANSLATION_LOCKED_X, LockedAxes::TRANSLATION_LOCKED_Y, LockedAxes::TRANSLATION_LOCKED_Z][k];
             for r in 0..3 {
                 if r != k {
@@ -376,7 +503,7 @@ impl Sim {
         } else if held_static {
             let j = FixedJointBuilder::new().local_frame1(fbp.inverse() * Pose::from_parts(p, rot)).local_frame2(Pose::IDENTITY).build();
             self.world.insert_impulse_joint(fr.body, h, j);
-        } else if planar && motion != "static" && !locked {
+        } else if planar && motion != "static" && !locked && !in_mb {
             // Soft planar hold in the frame's local coordinates (S-10 M3).
             let locks = JointAxesMask::LIN_Z | JointAxesMask::ANG_X | JointAxesMask::ANG_Y;
             let f1 = fbp.inverse() * Pose::from_parts(p, frame_rot(&pf));
@@ -404,7 +531,10 @@ impl Sim {
         let step = gradiance_doc::defaults::resolve_kind(doc, "world", "step").and_then(|(v, _)| as_number(&v)).unwrap_or(1.0 / 120.0);
         world.integration_parameters.dt = step as f32;
         let ground = world.insert_body(RigidBodyBuilder::fixed());
-        let mut sim = Sim { world, hook: DepthHook { skin: 1e-6, ..Default::default() }, opts, mode, bodies: BTreeMap::new(), info: BTreeMap::new(), frames: BTreeMap::new(), joints: BTreeMap::new(), planar_joints: vec![], springs: vec![], ground, steps: 0, warnings: vec![], nogoods, group_bits: 0, hooked: 0, building: vec![], cols: vec![] };
+        let mut sim = Sim { world, hook: DepthHook { skin: 1e-6, ..Default::default() }, opts, mode, bodies: BTreeMap::new(), info: BTreeMap::new(), frames: BTreeMap::new(), joints: BTreeMap::new(), planar_joints: vec![], springs: vec![], ground, steps: 0, warnings: vec![], nogoods, group_bits: 0, hooked: 0, building: vec![], mb_set: BTreeSet::new(), mb_ok: BTreeSet::new(), mb_bodies: vec![], cols: vec![] };
+        if opts.multibody {
+            sim.mb_set = multibody_set(doc);
+        }
         // Frames first (dynamic frames exist even when empty), then bodies.
         let planes: Vec<NodeId> = doc.of_kind("plane").map(|p| p.id).collect();
         for p in planes {
@@ -416,6 +546,8 @@ impl Sim {
         }
         sim.assign_filters();
 
+        let mb_plan = sim.plan_multibody(doc);
+        let mut mb_made: Vec<RigidBodyHandle> = vec![];
         for j in doc.of_kind("joint") {
             let Some(hb) = j.refr("b").and_then(|b| sim.bodies.get(&b)).copied() else { continue };
             let ha = j.refr("a").and_then(|a| sim.bodies.get(&a)).copied().unwrap_or(ground);
@@ -440,6 +572,28 @@ impl Sim {
             let ax_a = sim.world.bodies[ha].rotation().inverse() * axis_w;
             let ax_b = sim.world.bodies[hb].rotation().inverse() * axis_w;
             let motor = j.num("motor");
+            if let Some(&(swap, ground_parent)) = mb_plan.get(&j.id) {
+                // S-12: a tree edge of a multibody chain. Frames are world-aligned
+                // (zero-angle reference == authored pose); the hinge axis is the plane normal.
+                let (hp0, hc0) = if swap { (hb, ha) } else { (ha, hb) };
+                let hp = if ground_parent { sim.world.insert_body(RigidBodyBuilder::fixed().pose(*sim.world.bodies[hp0].position())) } else { hp0 };
+                let rp = bf.map(|f| frame_rot(&f)).unwrap_or(Quat::IDENTITY);
+                let (pp, pc) = (*sim.world.bodies[hp].position(), *sim.world.bodies[hc0].position());
+                let (lp, lc) = (pp.inverse() * world_at, pc.inverse() * world_at);
+                let (fp, fc) = (Pose::from_parts(lp, pp.rotation.inverse() * rp), Pose::from_parts(lc, pc.rotation.inverse() * rp));
+                let locks = if kind == "weld" { JointAxesMask::LOCKED_FIXED_AXES } else { JointAxesMask::LIN_X | JointAxesMask::LIN_Y | JointAxesMask::LIN_Z | JointAxesMask::ANG_X | JointAxesMask::ANG_Y };
+                let mut g = GenericJointBuilder::new(locks).local_frame1(fp).local_frame2(fc).contacts_enabled(false);
+                if let Some(w) = motor.filter(|_| kind != "weld") {
+                    let w = if swap { -w } else { w };
+                    g = g.motor_velocity(JointAxis::AngZ, w as f32, 1e4).motor_max_force(JointAxis::AngZ, 1e6);
+                }
+                if sim.world.insert_multibody_joint(hp, hc0, g.build()).is_some() {
+                    mb_made.push(hc0);
+                    sim.mb_bodies.push(hc0);
+                    continue;
+                }
+                sim.warnings.push(format!("joint {}: multibody insert refused (loop); fell back to an impulse joint", j.id));
+            }
             // FINDING (S-1): a revolute joint on a `LockedAxes` body diverges in
             // rapier 0.36.1 — the joint's rows on already-locked axes have zero
             // effective mass. Lower a hinge between locked (or ground) bodies to
@@ -471,10 +625,19 @@ impl Sim {
                 sim.joints.insert(j.id, h);
                 continue;
             }
+            let mb_closure = sim.opts.multibody && (ha == ground || sim.mb_ok.contains(&j.refr("a").unwrap_or(0)));
             let joint: GenericJoint = match kind.as_str() {
                 "weld" => FixedJointBuilder::new().local_anchor1(la).local_anchor2(lb).build().into(),
                 "spherical" => SphericalJointBuilder::new().local_anchor1(la).local_anchor2(lb).build().into(),
                 "slider" => PrismaticJointBuilder::new(ax_a).local_anchor1(la).local_anchor2(lb).build().into(),
+                _ if sim.mb_ok.contains(&bnode) && mb_closure => {
+                    // Loop closure of a multibody chain: the same world-aligned hinge frames.
+                    let rp = bf.map(|f| frame_rot(&f)).unwrap_or(Quat::IDENTITY);
+                    let (pa, pb) = (*sim.world.bodies[ha].position(), *sim.world.bodies[hb].position());
+                    let fa = Pose::from_parts(la, pa.rotation.inverse() * rp);
+                    let fb = Pose::from_parts(lb, pb.rotation.inverse() * rp);
+                    GenericJointBuilder::new(JointAxesMask::LIN_X | JointAxesMask::LIN_Y | JointAxesMask::LIN_Z | JointAxesMask::ANG_X | JointAxesMask::ANG_Y).local_frame1(fa).local_frame2(fb).build()
+                }
                 _ => {
                     let mut r = RevoluteJointBuilder::new(ax_a).local_anchor1(la).local_anchor2(lb);
                     if let Some(w) = motor {
@@ -487,6 +650,14 @@ impl Sim {
             };
             let h = sim.world.insert_impulse_joint(ha, hb, joint);
             sim.joints.insert(j.id, h);
+        }
+        // Rapier gives every free angular multibody dof viscous damping 0.1: zero it.
+        for h in &mb_made {
+            if let Some(l) = sim.world.multibody_joints.rigid_body_link(*h).copied()
+                && let Some(m) = sim.world.multibody_joints.get_multibody_mut(l.multibody)
+            {
+                m.damping_mut().fill(0.0);
+            }
         }
         // Jointed bodies do not collide with each other (a pin's overlapping
         // end caps would otherwise push the pin apart).
@@ -523,7 +694,7 @@ impl Sim {
             let rest = sp.num("rest").map_or((wb - wa).length(), |r| r as f32);
             let m_eff = [a, b].into_iter().flatten().map(|h| sim.world.bodies[h].mass()).filter(|m| *m > 0.0).fold(f32::MAX, f32::min);
             let w_dt = (sp.num("k").unwrap_or(100.0) as f32 / m_eff).sqrt() * sim.world.integration_parameters.dt;
-            if w_dt > 0.05 {
+            if w_dt > 0.05 && sim.opts.spring == SpringMode::Explicit {
                 sim.warnings.push(format!("spring {}: omega*dt = {w_dt:.2}; explicit spring forces gain energy under Rapier's solver substeps (~omega^2*dt per s): use a higher step rate, damping, or num_solver_iterations = 1", sp.name()));
             }
             sim.springs.push(SpringDef { a, b, la, lb, rest, k: sp.num("k").unwrap_or(100.0) as f32, c: sp.num("damping").unwrap_or(0.0) as f32 });
@@ -587,11 +758,94 @@ impl Sim {
     pub fn step(&mut self) {
         // Springs are explicit forces, recomputed every step (rapier keeps
         // user forces until reset).
+        if self.opts.spring == SpringMode::Implicit {
+            self.implicit_springs(false);
+        }
         for s in &self.springs {
             for h in [s.a, s.b].into_iter().flatten() {
                 self.world.bodies[h].reset_forces(false);
             }
         }
+        if self.opts.spring == SpringMode::Explicit {
+            self.explicit_springs();
+        }
+        let hook = self.hook.clone();
+        self.world.step_with_events(&hook, &());
+        if self.opts.spring == SpringMode::Implicit {
+            // kick-drift-kick: the second half-kick uses the end-of-step state
+            self.implicit_springs(true);
+        }
+        self.steps += 1;
+    }
+
+    /// Effective inverse mass of a body at world point `p` along unit `u`.
+    fn inv_mass_along(&self, h: Option<RigidBodyHandle>, p: Vector, u: Vector) -> f32 {
+        let Some(h) = h else { return 0.0 };
+        let b = &self.world.bodies[h];
+        if !b.is_dynamic() {
+            return 0.0;
+        }
+        let mp = b.mass_properties();
+        let lin = mp.effective_inv_mass * u;
+        let r = p - mp.world_com;
+        let w = mp.effective_world_inv_inertia * r.cross(u);
+        u.dot(lin) + w.length_squared()
+    }
+
+    /// S-12 item 3: springs as a semi-implicit (theta-method) velocity update,
+    /// applied as two half-kicks around the solver step (kick-drift-kick, 2nd order).
+    /// The spring force is linearised about the end-of-step state and solved
+    /// for the relative velocity along the spring using the effective mass
+    /// there; the impulse is applied before the solver step, so Rapier's TGS
+    /// substeps never see a stiff force held constant while positions move.
+    /// Unconditionally stable in omega*dt (theta >= 0.5).
+    fn implicit_springs(&mut self, after: bool) {
+        let dt = self.world.integration_parameters.dt;
+        for i in 0..self.springs.len() {
+            let s = self.springs[i].clone();
+            let end = |sim: &Sim, hh: Option<RigidBodyHandle>, l: Vector| -> (Vector, Vector) {
+                match hh {
+                    Some(hh) => {
+                        let p = sim.world.bodies[hh].position() * l;
+                        (p, sim.world.bodies[hh].velocity_at_point(p))
+                    }
+                    None => (l, Vector::ZERO),
+                }
+            };
+            let ((pa, va), (pb, vb)) = (end(self, s.a, s.la), end(self, s.b, s.lb));
+            let d = pb - pa;
+            let len = d.length();
+            if len < 1e-9 {
+                continue;
+            }
+            let u = d / len;
+            let inv_mu = self.inv_mass_along(s.a, pa, u) + self.inv_mass_along(s.b, pb, u);
+            if inv_mu <= 0.0 {
+                continue;
+            }
+            let mu = 1.0 / inv_mu;
+            let (x, v) = (len - s.rest, (vb - va).dot(u));
+            // Soft spring (h*omega <= 1): kick-drift-kick with theta = 0 (symplectic, 2nd order).
+            // Stiff spring: one backward-Euler kick (theta = 1) at the start of the step, none after:
+            // unconditionally stable and dissipative, which is the right failure mode.
+            let soft = dt * dt * s.k / mu <= 1.0;
+            if after && !soft {
+                continue;
+            }
+            let (h, theta) = if soft { (dt / 2.0, 0.0) } else { (dt, 1.0) };
+            let num = v * (mu / h - (1.0 - theta) * s.c) - s.k * x;
+            let den = mu / h + theta * (s.k * h + s.c);
+            let j = mu * (num / den - v);
+            if let Some(a) = s.a {
+                self.world.bodies[a].apply_impulse_at_point(-u * j, pa, true);
+            }
+            if let Some(b) = s.b {
+                self.world.bodies[b].apply_impulse_at_point(u * j, pb, true);
+            }
+        }
+    }
+
+    fn explicit_springs(&mut self) {
         for s in &self.springs {
             let end = |h: Option<RigidBodyHandle>, l: Vector| -> (Vector, Vector) {
                 match h {
@@ -617,9 +871,6 @@ impl Sim {
                 self.world.bodies[h].add_force_at_point(-f, pb, true);
             }
         }
-        let hook = self.hook.clone();
-        self.world.step_with_events(&hook, &());
-        self.steps += 1;
     }
 
     /// Current world pose of a frame (its authored pose carried by its frame body).

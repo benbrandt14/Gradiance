@@ -52,3 +52,41 @@ fn synthesis_recovers_a_four_bar() {
     assert!(fams.len() >= 3, "{fams:?}");
     assert!(c[0].err < 0.02, "{}", c[0].err);
 }
+
+/// S-12 item 1: the Grashof change point must be reported, never flipped silently.
+#[test]
+fn change_point_flip_is_reported() {
+    let mk = |r: f64| {
+        let (mut s, p) = four_bar();
+        s.pts[2] = [r, 0.0, 0.0];
+        for (c, _) in s.cons.iter_mut() {
+            if let Con::Dist { a: 0, b: 2, len } = c {
+                *len = r;
+            }
+        }
+        s.solve(50, 1e-12);
+        (s, p)
+    };
+    let sign_flips = |t: &Trace| {
+        let signs: std::collections::BTreeSet<bool> = t.frames.iter().map(|f| {
+            let (a, b, g2) = (f[2], f[3], f[1]);
+            (b[0] - a[0]) * (g2[1] - b[1]) - (b[1] - a[1]) * (g2[0] - b[0]) >= 0.0
+        }).collect();
+        signs.len() > 1
+    };
+    let mut reported = 0;
+    for r in [2.5, 2.499999, 2.49999] {
+        for n in [36, 180] {
+            let (s, p) = mk(r);
+            let t = trace(&s, p, n);
+            if sign_flips(&t) {
+                assert!(!t.branch_flips.is_empty(), "silent flip r={r} n={n}");
+                reported += 1;
+            }
+        }
+    }
+    // A well-inside Grashof crank must report nothing.
+    let (s, p) = mk(1.0);
+    assert!(trace(&s, p, 180).branch_flips.is_empty());
+    eprintln!("flips reported {reported}");
+}

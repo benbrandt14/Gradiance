@@ -201,17 +201,20 @@ fn four_bar(l: [f64; 4], th: f64) -> Option<(System, usize)> {
     s.solve(50, 1e-12);
     Some((s, 3))
 }
+static SAMPLES_CELL: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+#[allow(non_snake_case)] fn SAMPLES_f() -> usize { *SAMPLES_CELL.get_or_init(|| std::env::var("E_SAMPLES").ok().and_then(|v| v.parse().ok()).unwrap_or(180)) }
 fn part_e() {
+    let samples_env: usize = std::env::var("E_SAMPLES").ok().and_then(|v| v.parse().ok()).unwrap_or(SAMPLES_f()); let _ = samples_env;
     println!("## E  (ground 4, coupler 3.5, rocker 3; sweep crank length; Grashof limit crank<=2.5)");
     println!("crank | grashof? | full_cycle dead jumps | independent dyad: assemble-all/branch-flips | verdict");
-    let mut silent = 0; let mut caught = 0;
+    let mut silent = 0; let mut caught = 0; let mut reported = 0; let mut falsepos = 0;
     let mut r = 2.30;
     while r < 2.70 {
         let grash = r + 4.0 <= 3.5 + 3.0 + 1e-12;
         let mut line = String::new();
         // trace from start angle 0 (or smallest assemblable)
         let st = four_bar([4.0, r, 3.5, 3.0], 0.0).or_else(|| four_bar([4.0, r, 3.5, 3.0], 1.0));
-        let (tr_ok, nd, nj, fc) = match &st { Some((s, p)) => { let t = trace(s, *p, 180); (true, t.dead.len(), t.jumps.len(), t.full_cycle) } None => (false, 0, 0, false) };
+        let (tr_ok, nd, nj, fc, nbf) = match &st { Some((s, p)) => { let t = trace(s, *p, SAMPLES_f()); (true, t.dead.len(), t.jumps.len(), t.full_cycle, t.branch_flips.len()) } None => (false, 0, 0, false, 0) };
         // independent ground truth over 720 samples with sign +1 branch: sign of cross(coupler, rocker) and assemblability
         let mut asm = 0; let mut flips = 0;
         for k in 0..720 {
@@ -221,15 +224,17 @@ fn part_e() {
         }
         // branch flip detection: trace's own frames; recompute sign of (B-A)x(G2-B) per frame
         let mut signs = std::collections::BTreeSet::new();
-        if let Some((s, p)) = &st { let t = trace(s, *p, 180); for f in &t.frames { let (a, b, g2) = (f[2], f[3], f[1]); let cr = (b[0] - a[0]) * (g2[1] - b[1]) - (b[1] - a[1]) * (g2[0] - b[0]); signs.insert(cr >= 0.0); } if signs.len() > 1 { flips = 1; } }
-        let miss = tr_ok && flips == 1 && nj == 0 && nd == 0;
+        if let Some((s, p)) = &st { let t = trace(s, *p, SAMPLES_f()); for f in &t.frames { let (a, b, g2) = (f[2], f[3], f[1]); let cr = (b[0] - a[0]) * (g2[1] - b[1]) - (b[1] - a[1]) * (g2[0] - b[0]); signs.insert(cr >= 0.0); } if signs.len() > 1 { flips = 1; } }
+        let miss = tr_ok && flips == 1 && nj == 0 && nd == 0 && nbf == 0;
         if miss { silent += 1; } 
-        if tr_ok && (nd > 0 || nj > 0 || !fc) { caught += 1; }
-        line += &format!("{r:.3} | {} | {fc} {nd} {nj} | asm {asm}/720 flip_in_frames={flips} | {}", if grash { "yes" } else { "no" }, if miss { "SILENT FLIP" } else if grash == fc && flips == 0 { "ok" } else if !grash && !fc { "caught (dead/!full)" } else { "MISMATCH" });
+        if tr_ok && (nd > 0 || nj > 0 || nbf > 0 || !fc) { caught += 1; }
+        if tr_ok && flips == 1 && nbf > 0 { reported += 1; }
+        if tr_ok && flips == 0 && nbf > 0 { falsepos += 1; }
+        line += &format!("{r:.3} | {} | {fc} {nd} {nj} bf={nbf} | asm {asm}/720 flip_in_frames={flips} | {}", if grash { "yes" } else { "no" }, if miss { "SILENT FLIP" } else if nbf > 0 { "FLIP REPORTED" } else if grash == fc && flips == 0 { "ok" } else if !grash && !fc { "caught (dead/!full)" } else { "MISMATCH" });
         if (r - 2.5).abs() < 0.0051 || (r * 100.0).round() as i64 % 5 == 0 { println!("{line}"); }
         r += 0.005;
     }
-    println!("trace flagged (dead/jumps/!full_cycle): {caught}; silent flips: {silent}");
+    println!("trace flagged (dead/jumps/branch_flips/!full_cycle): {caught}; silent flips: {silent}; flips reported: {reported}; false positives: {falsepos}");
 }
 
 fn main() {
