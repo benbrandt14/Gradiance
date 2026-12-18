@@ -16,8 +16,8 @@ same pinned toolchain), and the trunk's code is untouched.
 | `gradiance-kinematics` | K rung, synthesis | A maximal-coordinate 3D point solver (Gauss-Newton, minimum-norm; damped when dragging). Mobility comes from the Jacobian rank. Also crank tracing with dead-point and branch-jump detection, Grashof classification, transmission angle, and synthesis: an atlas of three closed-form families (four-bar, slider-crank, geared five-bar) with Fourier descriptors, retrieval, Nelder-Mead and Procrustes. |
 | `gradiance-sim` | L rung | Rapier 3D 0.36.1 on simulation planes. Bodies are uniform slab colliders. A `PhysicsHooks` filter does depth bands. The planar constraint is `LockedAxes` (axis-aligned planes) or a `GenericJoint` to a ground anchor (any plane). Snapshot and restore cover the whole pipeline state, and a blake3 state hash makes runs comparable. |
 | `gradiance-engine` | evaluators, envelope, verbs | Lowers the document to K (skeleton plus body clusters). The `check`, `trace`, `grashof`, `range-of-motion`, `rollout`, `verify-trace` and `synthesize` queries all return one **envelope**: evaluator, result, assumed defaults, nogoods, provenance. The edits `place-linkage` and `make-bodies` are here too. `examples/spikes.rs` regenerates `docs/spike-results.md`. |
-| `gradiance-lisp` | Steel text surface | Steel 0.8.3. Every registry op becomes a Lisp verb. A submitted program is **one run, one undo step**, and the run's journal is kept as Lisp. The canonical save re-evaluates in Steel to an identical print. |
-| `gradiance-agent` (`gx`) | agent / MCP surface | CLI plus a stdio JSON-RPC MCP server with the tools `ops`, `scene`, `open`, `query` and `execute` (`dry_run`). `tools/mcp_roundtrip.py` is the S-9 round trip. |
+| `gradiance-lisp` | Steel text surface | Steel 0.8.3. Every registry op becomes a Lisp verb. A submitted program is **one run, one undo step**, and the run's journal is kept as Lisp. The document keeps a `library` of definitions beside the nodes. The canonical save re-evaluates in Steel to an identical print. |
+| `gradiance-agent` (`gx`) | agent / MCP surface | CLI plus a stdio JSON-RPC MCP server with the tools `ops`, `scene`, `open`, `query`, `call`, `batch` (JSON ops, `dry_run`) and `run-script`; no Lisp from agents. `tools/mcp_roundtrip.py` is the S-9 round trip. |
 | `gradiance-app` | editor | An eframe/egui 0.37 shell with the tools select/drag (K), linkage, driver, trace, box body, pin and target curve; play (K or L); XY/XZ/ZY/iso projections; an inspector showing origin glyphs, *retract*, defaults and nogoods; a Lisp console with *history as Lisp*; and scene-as-text. |
 
 ### Run it
@@ -28,7 +28,7 @@ cargo run -p gradiance-app --release -- --demo four-bar     # also: two-plane, p
 cargo run -p gradiance-app --release -- --lisp scene.scm
 cargo run -p gradiance-engine --release --example spikes    # regenerates docs/spike-results.md
 cargo test -p gradiance-kinematics -p gradiance-lisp --release
-cargo run -p gradiance-agent -- ops | fixture four-bar | check s.gx | query s.gx '(trace "P")' | mcp
+cargo run -p gradiance-agent -- ops | fixture four-bar | check s.gx | query s.gx trace P #:samples 60 | mcp
 python3 tools/mcp_roundtrip.py                              # S-9
 ```
 
@@ -71,13 +71,13 @@ The full tables are in `docs/spike-results.md`.
 | D1 | Props are untyped s-expressions. Each kind's keys are known only to the op that writes them. | It was fast to build. Reading `(ref 3)` vs `3` vs `"name"` is ad hoc. A **schema per node kind** is needed before agents write directly. | document model |
 | D2 | The document is in **SI** (m, kg, s). It is not mm. | Rapier and K are SI. The display layer would do mm. | units |
 | D3 | **A run sees its own writes.** | This is the reverse of the current trunk's "one snapshot per run" rule. It made `(let ((a (point …))) (bar a …))` work, so the old rule cannot survive a graph document. | scripting rule 3 |
-| D4 | Lisp **functions leave only their expansion** in the graph. Only the journal keeps the procedure. | `(four-bar …)` becomes 4 points and 4 bars. Editing "the four-bar" later is impossible. A `procedure` node kind (a call site with params that re-expands) would fix this, but that makes the document partly a program. | DR-11 |
+| D4 | **Resolved (owner intent):** macros/functions are scriptable and saved, but are *not objects*. The `Document` has a separate ordered `library` of `define`/`define-syntax` source forms, printed as `(library …)` and read as data (never evaluated by the reader). Objects stay materialized nodes. | Built: console top-level definitions replace same-named library entries in the run's undo step; `Lisp::load_library` re-defines them on open without regenerating objects; calls stamp `Origin::Macro(name)` (`#:by macro:four-bar`). `def`/`instance`/`from` machinery is gone. Editing a call site later is not possible (by design). | DR-11 |
 | D5 | Verb names that collide with Scheme get a `g:` prefix (`g:delete`, `g:set`, `g:trace`, …). | `set`, `delete` and `range` are Scheme builtins. It's ugly. Alternatives: a module namespace, or renaming the verbs. | text surface |
 | D6 | Query results are **JSON**, not s-expressions. | Easy for MCP. But the text surface then speaks two languages. | agent surface |
 | D7 | Retraction victim: the lower-priority origin first. On a tie, the body *without* a ground joint is released. A defaulted hinge becomes spherical. | This is one heuristic. In TWO_PLANE it originally released the slider and broke the mechanism. | nogoods |
 | D8 | Envelopes list **every** resolved default (67 for a small scene). | An agent cannot reason about 67 assumptions. Which assumptions are *material*? | S-9, provenance |
 | D9 | The spike UI is plain eframe, not the harvested kit. | S-4's cost (see above). | S-4 |
-| D10 | Steel has no budget, sandbox or wasm work. | It wasn't needed to expose the rest. Fuel or time limits for agent-submitted Lisp are still open. | agent safety |
+| D10 | **Resolved (owner intent):** Lisp is for humans/scripts; agents do not send Lisp. MCP exposes `call {op,args,kwargs,dry_run}`, `batch` (one undo step) and `query` as JSON straight into the registry, with no Steel involved. `run-script {name,args}` runs a user-authored library function. | Fuel/time limits for Steel remain only for user scripts (`eval_budget`); the agent surface no longer needs them. | agent safety |
 
 ## Round 2: the spikes the first pass skipped
 
@@ -87,7 +87,7 @@ The full write-ups are in `docs/spikes/`. Each was built as its own crate or exa
 |---|---|---|---|
 | S-1b stacks, multibody, energy, sizes, R oracle | **S-1 overturned: pass with settings** | The stack collapse was **solver setup**: default 4 iterations. LockedAxes with `num_solver_iterations = 8` holds 50 boxes for 60 s with out-of-plane drift and tilt **exactly 0**, at 0.07 ms/step. Stable height is about 6 × iterations. The GenericJoint plane collapses at **every** setting, even at 5 boxes. Rapier **does** merge every child of one anchor into a single multibody: 401 links at 197 ms/step, so use one anchor per chain. A multibody four-bar is 0.005–0.07 mm from the exact path; impulse joints are 0.3–2.3 mm. The R oracle (RK4 plus projection) has period error 4e-8 and **confirms the 1.97 mm K–L gap is Rapier's constraint error**, not the comparison. Impulse joints only lose energy (−13 % over 10 s at 60 Hz). Multibody energy oscillates by about 1 % without drift. Soft contact sinks everything by 69 µm whatever the size, so bodies under about 1 cm need substeps. | `S-1b.md` |
 | S-3 collider derivation | pass | earcut, then Hertel–Mehlhorn, then hull prisms. A 90-vertex holed gear rebuilds in 0.27 ms; 1,046 vertices take 8.4 ms. A drag costs 0.27/0.42 ms (p50/p99). Holes are real: a ball passes through. HM matches the exact area (IoU 1.0); VHACD gives IoU 0.71–0.93 at 13–192 ms, so **reject VHACD**. Contact feature ids map to profile edges only through a per-piece table, because HM diagonals are ghost faces. Exact mass matches the compound to 4e-5. | `S-3.md` |
-| S-6 Lisp runtime | mostly pass, two gaps | The 5,000-node print→read round trip is exact: 6.9 ms print, 12.4 ms read, 386 ms Steel re-eval. A 1,000-command batch takes 12.6 ms. An interrupt-based budget lands within 1 ms of a 100 ms deadline for pure loops. Applicable structs work (`#:prop:procedure`). steel-core **compiles** for wasm32, though the watchdog thread won't exist there. **Gaps:** `new_sandboxed` still allows `command`/`spawn-process`, so a denylist was added; builtins can't be interrupted (`range 1e8` allocates 3 GB). `define-node` works as a sketch: a `def` node, `instance` nodes, and `from` back-refs. Re-expansion ids are open. | `S-6.md` |
+| S-6 Lisp runtime | mostly pass, two gaps | The 5,000-node print→read round trip is exact: 6.9 ms print, 12.4 ms read, 386 ms Steel re-eval. A 1,000-command batch takes 12.6 ms. An interrupt-based budget lands within 1 ms of a 100 ms deadline for pure loops. Applicable structs work (`#:prop:procedure`). steel-core **compiles** for wasm32, though the watchdog thread won't exist there. **Gaps:** `new_sandboxed` still allows `command`/`spawn-process`, so a denylist was added; builtins can't be interrupted (`range 1e8` allocates 3 GB). The `define-node` sketch was replaced by the document `library` (D4). | `S-6.md` |
 | S-7 batch / world / fit | pass | 1,000 rollouts on 1 and 2 threads are bit-identical; 2 threads take 1.10 s. `enhanced-determinism` costs +8–20 %. Columnar publish at 50k bodies is 0.4–0.5 ms with flat copy-on-write; 1,024-row chunks are *worse* at 100 % dirty (2.6 ms). CMA-ES recovers hidden lengths to within 1 % on 10/10 seeds at a median 2.9k evals. | `S-7-S-9.md` |
 | S-8 signals | pass, apart from event timing | Recording 2,000 × 8 channels costs 0.21 ms/step with tiled staging; naive columns cost 0.62 ms. The contact relation costs 0.003 ms/step from collision events and equals the narrow phase every step. Backfill replay is **byte-identical** at 1.0× cost, including a logged drag. A 10⁷-sample M4 view takes 10 µs. Event localization reaches 2.5e-8 to 1.3e-6 s, limited by f32. | `S-8.md` |
 | S-9 Jansen / evolve / branches | evolve passes; **branch safety fails** | The perturbed Jansen leg is recovered on 5/5 seeds within 30 s, but needs a time budget rather than an eval cap. `trace` catches assembly loss but **silently flips branch** at a Grashof change point: both signs appear with `jumps = 0`. Unresolved: the dyad topology was reconstructed without checking it against the reference drawing, and the gait does not look like Jansen's. | `S-7-S-9.md` |
@@ -103,19 +103,32 @@ The full write-ups are in `docs/spikes/`. Each was built as its own crate or exa
 - **Steel safety needs an allowlist engine** (start from `new_raw` and bind only what's needed) and allocation caps inside builtins. Interrupts alone are not enough. The browser needs a fuel counter, not a watchdog thread.
 - **Unify the world columns, but don't chunk them** at 50k bodies.
 
+### Round 3: frames (S-10, after owner feedback)
+
+| need | result |
+|---|---|
+| Contact and constraints across frames | **Native in one Rapier world.** No tunnelling; 2 cm penetration at 3.4 m/s at 60 Hz. The struck body stays in its plane. |
+| Frames as dynamic bodies (inertia, rotational acceleration) | **Works** with world-axis LockedAxes (M5) or GenericJoint-to-frame (M3). The turntable conserves angular momentum to 8e-4, and the cart + pendulum matches an RK4 reference to O(dt). **Kinematic or fixed anchors cannot work:** rapier 0.36.1 ignores a kinematic multibody root's velocity and exposes no multibody joint reaction. |
+| Tall stacks on a *tilted* frame | **Unsolved in one world.** M3 and one-multibody-per-frame collapse, and per-body multibody anchors stand at some angles only. Only a separate axis-aligned world with rotated gravity (M4) holds 50 boxes, and that loses native cross-frame contact. |
+| One multibody per frame | Dead end: about N³ (200 bodies take 3.25 s/step). |
+| Springs across frames | The Rapier SpringJoint loses 52–90 % of the energy, or blows up between multibody links. An explicit force gains energy as ω²dt, so it needs a high rate or damping. |
+| Cost, 4 frames × 500 bodies | 11–12 ms/step (M3 and M5). |
+
+**Implied design:** one world with frames as dynamic bodies. A frame whose motion keeps its plane orientation (axis-aligned, rotating about its normal, translating) uses LockedAxes, which is exact and fast. A frame that tilts, or tilts *while moving*, uses GenericJoint-to-frame and inherits its softness. The remaining gap is a stiff planar lock in an arbitrary, moving orientation. Options: (a) accept soft tilted frames (stack height limited); (b) build M4's custom cross-frame contact layer; (c) fork Rapier so locked axes take a reference frame (its effective inverse mass is per-world-axis diagonal, so that change is not local). See `docs/spikes/S-10.md`.
+
 ## Questions that need your intent
 
 Revised after round 2. The old questions on tilted planes and stacks are answered by measurement: rebase tilted planes, and use 8 iterations.
 
-1. **Do you accept rebasing tilted plane families?** Each plane family simulates in its own axis-aligned frame, so bodies on non-parallel planes can only interact through released 3D bodies or joints. Two tilted planes cannot share contacts. Is that acceptable?
-2. **What does the document store as a body's pose: drawn or solved?** Options: (a) the drawn pose is authored and the closed pose is derived; (b) closing writes back with a tool origin (the spike's choice); (c) the drawn pose is a premise that a nogood can retract.
+1. ~~Rebasing tilted plane families~~ **Answered (owner):** frames may simulate separately, but frame contents must interact (collision, cross-frame constraints such as springs), and frames must move with correct inertia and rotational acceleration. Tested in S-10 (`docs/spikes/S-10.md`).
+2. ~~Drawn or solved pose~~ **Decided (owner left it to the use cases):** the document holds the **drawn** pose, because it is what the user authored. The solved (closed) pose is derived, shown as a ghost, and is where play and traces start. Bodies *generated* from a skeleton (`make-bodies`) are created at the solved pose, since they are new objects with a tool origin. "Keep pose" is an explicit command that writes the solved pose back.
 3. **Skeleton vs bodies:** is the skeleton a sketch that bodies replace, or the mechanism that bodies realise?
-4. **Should procedures live in the graph?** S-6 shows `define-node` can keep a `(four-bar …)` call editable, but then expansions re-generate, and outside references into them can dangle. Do edits to an instance's internals detach it (like CAD "explode") or are they forbidden?
+4. ~~Should procedures live in the graph?~~ Resolved by D4: they live in a separate library, not as nodes.
 5. **What makes an assumption "material"?** A proposal: a default is material if perturbing it changes the query result beyond a tolerance. That costs one extra K evaluation per default, which is affordable now that K curves cost about 10 µs.
 6. **The K vs L agreement metric:** path deviation plus a stroke/phase check? And is the band 0.5 mm with multibody (achievable) or looser for impulse loops?
 7. **Mass:** is it exact profile area × band thickness × density (S-3 shows this is cheap and matches)? That replaces the uniform-slab mass.
 8. **SolidCraft harvest scope:** take `ui-kit` alone, or accept solidcore in the build and align the toolchains?
-9. **Agent Lisp:** is agent-submitted Lisp allowed at all, given that builtins can't be interrupted? Or do agents only call ops through MCP (data-only), with Lisp reserved for the user?
+9. ~~Agent Lisp~~ **Answered (owner):** Lisp is the user's scripting language. Agents call ops through MCP (`call`, `batch`, `query`, each taking `{op, args, kwargs}`) and never send Lisp source. `run-script` runs a user-authored library function by name.
 10. **Small parts:** under about 1 cm, the 69 µm contact sink is visible. Do you want substepping by default, or a per-scene "small parts" setting?
 
 ## Screenshots

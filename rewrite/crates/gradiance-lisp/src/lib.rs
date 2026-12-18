@@ -9,9 +9,9 @@
 //! macros that quote their bodies and hand the data to Rust. So the same text
 //! is read by the data-only reader (DR-13) and evaluated by Steel.
 
-use gradiance_doc::model::{Document, Origin};
+use gradiance_doc::model::{Document, Origin, library_name};
 use gradiance_doc::ops::{Registry, Run, Session};
-use gradiance_doc::sexpr::{Sexp, read};
+use gradiance_doc::sexpr::{Sexp, read, read_all};
 use serde_json::Value as Json;
 use std::sync::{Arc, Mutex};
 use steel::rvals::SteelVal;
@@ -22,6 +22,7 @@ struct Staged {
     doc: Document,
     journal: Vec<Sexp>,
     origin: Origin,
+    origins: Vec<Origin>,
 }
 
 pub struct Lisp {
@@ -76,6 +77,8 @@ pub fn verb_name(op: &str) -> String {
 }
 
 const PRELUDE: &str = r#"
+(define true #t)
+(define false #f)
 (define (v . xs) (cons 'v xs))
 (define (box w h) (list 'box w h))
 (define (circle r) (list 'circle r))
@@ -87,16 +90,7 @@ const PRELUDE: &str = r#"
 (define-syntax node (syntax-rules () [(_ rest ...) (%node (quote (rest ...)))]))
 (define-syntax gradiance (syntax-rules () [(_ ver forms ...) (begin (%clear) forms ...)]))
 (define (next n) (%next n))
-(define-syntax define-node
-  (syntax-rules ()
-    [(_ name (p ...) body ...)
-     (begin
-       (%defnode (quote name) (quote (p ...)) (quote (body ...)))
-       (define (name p ...)
-         (let ((start (%mark)))
-           (let ((r (begin body ...)))
-             (%instance (quote name) (list p ...) start)
-             r))))]))
+(define-syntax library (syntax-rules () [(_ f ...) (begin (%library (quote (f ...))) f ...)]))
 "#;
 
 impl Lisp {
@@ -186,40 +180,33 @@ impl Lisp {
         }
         {
             let st = staged.clone();
-            engine.register_fn("%mark", move || -> Result<f64, String> {
-                let g = st.lock().map_err(|_| "poisoned".to_string())?;
-                Ok(g.as_ref().map(|s| s.doc.next_id as f64).unwrap_or(0.0))
+            engine.register_fn("%library", move |data: SteelVal| -> Result<f64, String> {
+                let forms = steel_to_sexp(&data);
+                let mut g = st.lock().map_err(|_| "poisoned".to_string())?;
+                let s = g.as_mut().ok_or("no run")?;
+                for f in forms.as_list().unwrap_or(&[]) {
+                    s.doc.library_put(f.clone());
+                }
+                Ok(0.0)
             });
         }
         {
             let st = staged.clone();
-            engine.register_fn("%defnode", move |name: SteelVal, params: SteelVal, body: SteelVal| -> Result<f64, String> {
+            engine.register_fn("%origin-push", move |name: String| -> Result<f64, String> {
                 let mut g = st.lock().map_err(|_| "poisoned".to_string())?;
                 let s = g.as_mut().ok_or("no run")?;
-                let nm = steel_to_sexp(&name);
-                if let Some(n) = s.doc.nodes.values().find(|n| n.kind == "def" && n.get("name") == Some(&nm)) {
-                    return Ok(n.id as f64);
-                }
-                let id = s.doc.add("def", vec![("name", nm), ("params", steel_to_sexp(&params)), ("body", steel_to_sexp(&body))], Origin::Script);
-                Ok(id as f64)
+                let prev = std::mem::replace(&mut s.origin, Origin::Macro(name));
+                s.origins.push(prev);
+                Ok(0.0)
             });
-        }
-        {
             let st = staged.clone();
-            engine.register_fn("%instance", move |name: SteelVal, args: SteelVal, start: SteelVal| -> Result<f64, String> {
+            engine.register_fn("%origin-pop", move || -> Result<f64, String> {
                 let mut g = st.lock().map_err(|_| "poisoned".to_string())?;
                 let s = g.as_mut().ok_or("no run")?;
-                let nm = steel_to_sexp(&name);
-                let def = s.doc.nodes.values().find(|n| n.kind == "def" && n.get("name") == Some(&nm)).map(|n| n.id).ok_or("no def")?;
-                let lo = steel_to_sexp(&start).as_num().unwrap_or(0.0) as u64;
-                let hi = s.doc.next_id;
-                let inst = s.doc.add("instance", vec![("def", gradiance_doc::model::refv(def)), ("args", steel_to_sexp(&args))], Origin::Script);
-                for id in lo..hi {
-                    if s.doc.nodes.contains_key(&id) {
-                        let _ = s.doc.set(id, "from", gradiance_doc::model::refv(inst), Origin::Script);
-                    }
+                if let Some(o) = s.origins.pop() {
+                    s.origin = o;
                 }
-                Ok(inst as f64)
+                Ok(0.0)
             });
         }
         {
@@ -228,6 +215,7 @@ impl Lisp {
                 let mut g = st.lock().map_err(|_| "poisoned".to_string())?;
                 let s = g.as_mut().ok_or("no run")?;
                 s.doc.nodes.clear();
+                s.doc.library.clear();
                 Ok(0.0)
             });
         }
@@ -260,19 +248,62 @@ impl Lisp {
     /// Evaluate `src` as one run: commits as one undo step, or not at all.
     pub fn eval(&mut self, session: &mut Session, origin: Origin, src: &str) -> Result<String, String> {
         if let Ok(mut g) = self.staged.lock() {
-            *g = Some(Staged { doc: (*session.doc).clone(), journal: vec![], origin });
+            *g = Some(Staged { doc: (*session.doc).clone(), journal: vec![], origin, origins: vec![] });
         }
-        let out = self.engine.compile_and_run_raw_program(src.to_string());
+        let mut lib_forms: Vec<Sexp> = vec![];
+        let out = match read_all(src) {
+            Ok(forms) if forms.iter().any(|f| library_name(f).is_some()) => {
+                let mut last = Ok(vec![]);
+                for f in &forms {
+                    last = self.eval_form(f);
+                    if last.is_err() {
+                        break;
+                    }
+                    if library_name(f).is_some() {
+                        lib_forms.push(f.clone());
+                    }
+                }
+                last
+            }
+            _ => self.engine.compile_and_run_raw_program(src.to_string()),
+        };
         let staged = self.staged.lock().ok().and_then(|mut g| g.take());
         match out {
             Ok(vals) => {
-                if let Some(s) = staged {
+                if let Some(mut s) = staged {
+                    for f in lib_forms {
+                        s.doc.library_put(f);
+                    }
                     session.commit(s.doc, s.journal);
                 }
                 Ok(vals.last().filter(|v| !matches!(v, SteelVal::Void)).map(|v| v.to_string()).unwrap_or_default())
             }
             Err(e) => Err(e.to_string()),
         }
+    }
+
+    /// Evaluate one form; a function `define` is then wrapped so objects made
+    /// by calling it carry `Origin::Macro(name)`.
+    fn eval_form(&mut self, f: &Sexp) -> Result<Vec<SteelVal>, steel::rerrs::SteelErr> {
+        let out = self.engine.compile_and_run_raw_program(f.to_string())?;
+        if f.head() == Some("define")
+            && let Some(name) = library_name(f)
+            && matches!(f.as_list().and_then(|l| l.get(1)), Some(Sexp::List(_)))
+        {
+            self.engine.compile_and_run_raw_program(format!(
+                "(set! {name} (let ((orig {name})) (lambda args (%origin-push \"{name}\") (let ((r (apply orig args))) (%origin-pop) r))))"
+            ))?;
+        }
+        Ok(out)
+    }
+
+    /// Opening a document: evaluate its library (definitions only). Objects
+    /// are NOT regenerated; they are already nodes in the document.
+    pub fn load_library(&mut self, doc: &Document) -> Result<(), String> {
+        for f in &doc.library {
+            self.eval_form(f).map_err(|e| e.to_string())?;
+        }
+        Ok(())
     }
 
     pub fn registry(&self) -> &Registry {

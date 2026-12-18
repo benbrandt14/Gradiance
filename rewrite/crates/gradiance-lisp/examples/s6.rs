@@ -142,7 +142,7 @@ fn main() {
         let mut sess = Session::new(reg());
         let mut l = Lisp::new_sandboxed(reg());
         let src = r#"
-(define-node crank-rocker (d a b c)
+(define (crank-rocker (d a b c)
   (let* ((o (point 0 0 #:ground #t #:name "O"))
          (q (point d 0 #:ground #t #:name "Q"))
          (pa (point a 0 #:name "A"))

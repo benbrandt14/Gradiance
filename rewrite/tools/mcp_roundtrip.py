@@ -3,17 +3,20 @@ check -> three queries, run twice; receipts must be bit-identical."""
 import json, subprocess, sys
 GX = sys.argv[1] if len(sys.argv) > 1 else "target/release/gx"
 
-SCENE = r'''
-(define o (point 0 0 #:ground #t #:name "O"))
-(define q (point 0.4 0 #:ground #t #:name "Q"))
-(define a (point 0.1 0 #:name "A"))
-(define b (point 0.36 0.296 #:name "B"))
-(define p (point 0.2 0.25 #:name "P"))
-(define crank (bar o a #:name "crank"))
-(bar a b #:length 0.35) (bar b q #:length 0.3) (bar a p) (bar b p)
-(driver crank)
-(make-bodies #:width 0.02)
-'''
+CALLS = [
+    {"op": "point", "args": [0, 0], "kwargs": {"ground": True, "name": "O"}},
+    {"op": "point", "args": [0.4, 0], "kwargs": {"ground": True, "name": "Q"}},
+    {"op": "point", "args": [0.1, 0], "kwargs": {"name": "A"}},
+    {"op": "point", "args": [0.36, 0.296], "kwargs": {"name": "B"}},
+    {"op": "point", "args": [0.2, 0.25], "kwargs": {"name": "P"}},
+    {"op": "bar", "args": ["O", "A"], "kwargs": {"name": "crank"}},
+    {"op": "bar", "args": ["A", "B"], "kwargs": {"length": 0.35}},
+    {"op": "bar", "args": ["B", "Q"], "kwargs": {"length": 0.3}},
+    {"op": "bar", "args": ["A", "P"]},
+    {"op": "bar", "args": ["B", "P"]},
+    {"op": "driver", "args": ["crank"]},
+    {"op": "make-bodies", "kwargs": {"width": 0.02}},
+]
 
 def session():
     proc = subprocess.Popen([GX, "mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
@@ -29,13 +32,13 @@ def session():
     rpc("initialize")
     tools = [t["name"] for t in rpc("tools/list")["result"]["tools"]]
     out = {"tools": tools}
-    out["dry_run"] = tool("execute", lisp=SCENE, dry_run=True)
-    out["execute"] = tool("execute", lisp=SCENE)
+    out["dry_run"] = tool("batch", calls=CALLS, dry_run=True)
+    out["execute"] = tool("batch", calls=CALLS)
     out["check"] = tool("query", op="check")
     out["grashof"] = tool("query", op="grashof")
     out["range"] = tool("query", op="range-of-motion")
     body = out["execute"]["scene_hash"]
-    out["rollout"] = tool("query", op="rollout", args="#:duration 2 #:record (P)")
+    out["rollout"] = tool("query", op="rollout", kwargs={"duration": 2, "record": ["P"]})
     proc.stdin.close(); proc.wait()
     return out
 

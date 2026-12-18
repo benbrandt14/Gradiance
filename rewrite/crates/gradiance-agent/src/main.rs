@@ -5,9 +5,9 @@
 //!   gx check  <scene.gx>                    the `check` envelope
 //!   gx query  <scene.gx> <op> [lisp args]   any query op, e.g. `trace P #:samples 60`
 //!   gx eval   <scene.gx> <lisp>             run Lisp, print the new canonical scene
-//!   gx mcp                                  MCP server on stdio (JSON-RPC, one line per message)
+//!   gx mcp                                  MCP server on stdio: tools ops, scene, open, query, call, batch, run-script (no Lisp from agents)
 
-use gradiance_doc::sexpr::read_all;
+use gradiance_doc::sexpr::{Sexp, read_all};
 use gradiance_doc::{Document, Origin, Session};
 use gradiance_engine::{fixtures, registry};
 use gradiance_lisp::Lisp;
@@ -37,24 +37,79 @@ fn fixture(name: &str) -> Result<String, String> {
     Ok(s.doc.print())
 }
 
-fn query(s: &Session, op: &str, args: &str) -> Json {
+fn cli_query(s: &Session, op: &str, args: &str) -> Json {
     match read_all(args) {
         Ok(items) => s.peek(Origin::Agent, op, &items).unwrap_or_else(|e| json!({"error": e.to_string()})),
         Err(e) => json!({"error": e.to_string()}),
     }
 }
 
+fn json_to_sexp(v: &Json) -> Sexp {
+    match v {
+        Json::Null => Sexp::sym("false"),
+        Json::Bool(b) => Sexp::sym(if *b { "true" } else { "false" }),
+        Json::Number(n) => Sexp::Num(n.as_f64().unwrap_or(f64::NAN)),
+        Json::String(s) => Sexp::Str(s.clone()),
+        Json::Array(a) => Sexp::List(a.iter().map(json_to_sexp).collect()),
+        Json::Object(o) => Sexp::List(o.iter().map(|(k, v)| Sexp::List(vec![Sexp::sym(k), json_to_sexp(v)])).collect()),
+    }
+}
+
+/// `{op, args: [json], kwargs: {k: json}}` -> registry op name + argument items. No Lisp involved.
+fn parse_call(c: &Json) -> Result<(String, Vec<Sexp>), String> {
+    let op = c["op"].as_str().ok_or("call: `op` is required")?.to_owned();
+    let mut items: Vec<Sexp> = c["args"].as_array().map(|a| a.iter().map(json_to_sexp).collect()).unwrap_or_default();
+    if let Some(kw) = c["kwargs"].as_object() {
+        for (k, v) in kw {
+            items.push(Sexp::sym(&format!("#:{k}")));
+            items.push(json_to_sexp(v));
+        }
+    }
+    Ok((op, items))
+}
+
+fn query(s: &Session, c: &Json) -> Json {
+    match parse_call(c) {
+        Ok((op, items)) => s.peek(Origin::Agent, &op, &items).unwrap_or_else(|e| json!({"error": e.to_string()})),
+        Err(e) => json!({"error": e}),
+    }
+}
+
 fn tool_list() -> Json {
+    let call = json!({"type": "object", "properties": {"op": {"type": "string"}, "args": {"type": "array", "description": "positional args (JSON); node refs are names or ids"}, "kwargs": {"type": "object", "description": "keyword args, e.g. {\"samples\": 60}"}}, "required": ["op"]});
     json!([
-        {"name": "ops", "description": "The operation catalog: every edit and query op with its Lisp signature.", "inputSchema": {"type": "object", "properties": {}}},
+        {"name": "ops", "description": "The operation catalog: every edit and query op with its signature.", "inputSchema": {"type": "object", "properties": {}}},
         {"name": "scene", "description": "The current scene as canonical s-expression text (data-only; also valid Steel).", "inputSchema": {"type": "object", "properties": {}}},
         {"name": "open", "description": "Replace the scene with canonical text, or a fixture name (four-bar, two-plane, pendulum).", "inputSchema": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]}},
-        {"name": "query", "description": "Run a question-shaped query op (check, trace, grashof, range-of-motion, rollout, verify-trace, synthesize). Returns the DR-19 envelope: evaluator, result, assumed, nogoods, warnings, provenance.", "inputSchema": {"type": "object", "properties": {"op": {"type": "string"}, "args": {"type": "string", "description": "Lisp argument text, e.g. `P #:samples 60`"}}, "required": ["op"]}},
-        {"name": "execute", "description": "Run a Lisp script as one undo step (every verb is a registry op). dry_run evaluates on a copy and reports the resulting check.", "inputSchema": {"type": "object", "properties": {"lisp": {"type": "string"}, "dry_run": {"type": "boolean"}}, "required": ["lisp"]}}
+        {"name": "query", "description": "Run a question-shaped query op ({op, args, kwargs}): check, trace, grashof, range-of-motion, rollout, verify-trace, synthesize. Returns the envelope: evaluator, result, assumed, nogoods, warnings, provenance.", "inputSchema": call},
+        {"name": "call", "description": "Invoke one registry op directly ({op, args, kwargs, dry_run?}) as one undo step. dry_run applies to a copy and reports the resulting check. No Lisp is involved.", "inputSchema": {"type": "object", "properties": {"op": {"type": "string"}, "args": {"type": "array"}, "kwargs": {"type": "object"}, "dry_run": {"type": "boolean"}}, "required": ["op"]}},
+        {"name": "batch", "description": "A list of calls ({op, args, kwargs}) committed as ONE undo step, or not at all.", "inputSchema": {"type": "object", "properties": {"calls": {"type": "array", "items": call}, "dry_run": {"type": "boolean"}}, "required": ["calls"]}},
+        {"name": "run-script", "description": "Run a user-authored library function (Lisp, saved in the document) by name with JSON args, as one undo step.", "inputSchema": {"type": "object", "properties": {"name": {"type": "string"}, "args": {"type": "array"}, "dry_run": {"type": "boolean"}}, "required": ["name"]}}
     ])
 }
 
+fn apply_calls(s: &mut Session, calls: &[Json], dry: bool) -> Result<Json, String> {
+    let parsed: Vec<(String, Vec<Sexp>)> = calls.iter().map(parse_call).collect::<Result<_, _>>()?;
+    let mut target;
+    let sess: &mut Session = if dry {
+        target = Session::new(s.reg.clone());
+        target.doc = s.doc.clone();
+        &mut target
+    } else {
+        s
+    };
+    let before = sess.undo.len();
+    let results = sess.run(Origin::Agent, |r| parsed.iter().map(|(op, items)| r.call(op, items)).collect::<Result<Vec<_>, _>>()).map_err(|e| e.to_string())?;
+    let steps = sess.undo.len() - before;
+    if dry {
+        Ok(json!({"results": results, "would_commit": steps, "check": query(sess, &json!({"op": "check"}))["result"]}))
+    } else {
+        Ok(json!({"results": results, "undo_steps": steps, "scene_hash": sess.doc.hash(), "journal": sess.journal.last()}))
+    }
+}
+
 fn call_tool(s: &mut Session, lisp: &mut Lisp, name: &str, a: &Json) -> Result<Json, String> {
+    let dry = a["dry_run"].as_bool().unwrap_or(false);
     match name {
         "ops" => Ok(s.reg.catalog()),
         "scene" => Ok(json!(s.doc.print())),
@@ -62,19 +117,28 @@ fn call_tool(s: &mut Session, lisp: &mut Lisp, name: &str, a: &Json) -> Result<J
             let t = a["text"].as_str().unwrap_or_default();
             let text = if t.starts_with('(') { t.to_owned() } else { fixture(t)? };
             let d = Document::read(&text).map_err(|e| e.to_string())?;
+            lisp.load_library(&d)?;
             s.replace(d);
-            Ok(json!({"scene_hash": s.doc.hash(), "nodes": s.doc.nodes.len()}))
+            Ok(json!({"scene_hash": s.doc.hash(), "nodes": s.doc.nodes.len(), "library": s.doc.library.len()}))
         }
-        "query" => Ok(query(s, a["op"].as_str().unwrap_or("check"), a["args"].as_str().unwrap_or(""))),
-        "execute" => {
-            let src = a["lisp"].as_str().unwrap_or_default();
-            if a["dry_run"].as_bool().unwrap_or(false) {
+        "query" => Ok(query(s, a)),
+        "call" => apply_calls(s, std::slice::from_ref(a), dry),
+        "batch" => apply_calls(s, a["calls"].as_array().ok_or("batch: `calls` array required")?, dry),
+        "run-script" => {
+            let n = a["name"].as_str().ok_or("run-script: `name` required")?;
+            if !s.doc.library.iter().any(|f| gradiance_doc::model::library_name(f).as_deref() == Some(n)) {
+                return Err(format!("no library function {n}"));
+            }
+            let mut items = vec![Sexp::sym(n)];
+            items.extend(a["args"].as_array().map(|x| x.iter().map(json_to_sexp).collect::<Vec<_>>()).unwrap_or_default());
+            let src = Sexp::List(items).to_string();
+            if dry {
                 let mut copy = Session::new(s.reg.clone());
                 copy.doc = s.doc.clone();
-                let v = lisp.eval(&mut copy, Origin::Agent, src)?;
-                Ok(json!({"value": v, "would_commit": copy.undo.len(), "check": query(&copy, "check", "")["result"]}))
+                let v = lisp.eval(&mut copy, Origin::Agent, &src)?;
+                Ok(json!({"value": v, "would_commit": copy.undo.len(), "check": query(&copy, &json!({"op": "check"}))["result"]}))
             } else {
-                let v = lisp.eval(s, Origin::Agent, src)?;
+                let v = lisp.eval(s, Origin::Agent, &src)?;
                 Ok(json!({"value": v, "scene_hash": s.doc.hash(), "journal": s.journal.last()}))
             }
         }
@@ -121,8 +185,8 @@ fn main() {
     let r: Result<String, String> = match a(1) {
         "ops" => Ok(serde_json::to_string_pretty(&registry().catalog()).unwrap_or_default()),
         "fixture" => fixture(a(2)),
-        "check" => load(a(2)).map(|s| serde_json::to_string_pretty(&query(&s, "check", "")).unwrap_or_default()),
-        "query" => load(a(2)).map(|s| serde_json::to_string_pretty(&query(&s, a(3), &args[4.min(args.len())..].join(" "))).unwrap_or_default()),
+        "check" => load(a(2)).map(|s| serde_json::to_string_pretty(&cli_query(&s, "check", "")).unwrap_or_default()),
+        "query" => load(a(2)).map(|s| serde_json::to_string_pretty(&cli_query(&s, a(3), &args[4.min(args.len())..].join(" "))).unwrap_or_default()),
         "eval" => load(a(2)).and_then(|mut s| {
             let mut l = Lisp::new(registry());
             let v = l.eval(&mut s, Origin::User, &args[3.min(args.len())..].join(" "))?;

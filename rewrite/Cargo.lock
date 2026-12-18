@@ -1276,6 +1276,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "gradiance-frames"
+version = "0.0.1"
+dependencies = [
+ "rapier3d",
+]
+
+[[package]]
 name = "gradiance-kinematics"
 version = "0.0.1"
 dependencies = [

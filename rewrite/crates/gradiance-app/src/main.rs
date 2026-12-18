@@ -425,6 +425,7 @@ impl App {
         if ui.button("Open scenes/scene.gx").clicked() {
             match std::fs::read_to_string("scenes/scene.gx").map_err(|e| e.to_string()).and_then(|t| Document::read(&t).map_err(|e| e.to_string())) {
                 Ok(d) => {
+                    let _ = self.lisp.load_library(&d);
                     self.sess.replace(d);
                     self.refresh();
                 }

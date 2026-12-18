@@ -25,6 +25,8 @@ pub enum Origin {
     /// An inference rule decided it (e.g. hinge from a click on an overlap).
     Infer(String),
     Optimizer,
+    /// Made by a call to a library function/macro of this name.
+    Macro(String),
 }
 
 impl Origin {
@@ -34,6 +36,7 @@ impl Origin {
             Origin::Agent => Sexp::sym("agent"),
             Origin::Script => Sexp::sym("script"),
             Origin::Optimizer => Sexp::sym("optimizer"),
+            Origin::Macro(m) => Sexp::sym(&format!("macro:{m}")),
             Origin::Tool(t) => Sexp::sym(&format!("tool:{t}")),
             Origin::Infer(r) => Sexp::sym(&format!("infer:{r}")),
         }
@@ -45,7 +48,9 @@ impl Origin {
             "script" => Origin::Script,
             "optimizer" => Origin::Optimizer,
             _ => {
-                if let Some(t) = s.strip_prefix("tool:") {
+                if let Some(m) = s.strip_prefix("macro:") {
+                    Origin::Macro(m.into())
+                } else if let Some(t) = s.strip_prefix("tool:") {
                     Origin::Tool(t.into())
                 } else if let Some(r) = s.strip_prefix("infer:") {
                     Origin::Infer(r.into())
@@ -62,7 +67,7 @@ impl Origin {
             Origin::Infer(_) => 2,
             Origin::Optimizer => 3,
             Origin::Agent => 4,
-            Origin::Script => 5,
+            Origin::Script | Origin::Macro(_) => 5,
             Origin::User => 6,
         }
     }
@@ -70,7 +75,7 @@ impl Origin {
         match self {
             Origin::User => "you",
             Origin::Agent => "agent",
-            Origin::Script => "script",
+            Origin::Script | Origin::Macro(_) => "script",
             Origin::Tool(_) => "tool",
             Origin::Infer(_) => "inferred",
             Origin::Optimizer => "optimizer",
@@ -186,6 +191,9 @@ pub struct Document {
     pub nodes: BTreeMap<NodeId, Node>,
     /// Never reused (DR-9).
     pub next_id: NodeId,
+    /// Ordered Lisp definitions (`define`, `define-syntax`) kept as source
+    /// s-expressions. Not nodes: reading never evaluates them.
+    pub library: Vec<Sexp>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -200,7 +208,7 @@ pub enum DocError {
 
 impl Document {
     pub fn new() -> Self {
-        let mut d = Document { nodes: BTreeMap::new(), next_id: 1 };
+        let mut d = Document { nodes: BTreeMap::new(), next_id: 1, library: vec![] };
         // Every scene starts with the default XY plane and one layer on it.
         let p = d.add("plane", vec![
             ("name", Sexp::Str("xy".into())),
@@ -274,8 +282,24 @@ impl Document {
             s.push_str(&node_sexp(n).to_string());
             s.push('\n');
         }
+        if !self.library.is_empty() {
+            s.push_str("  (library\n");
+            for f in &self.library {
+                s.push_str(&format!("    {f}\n"));
+            }
+            s.push_str("  )\n");
+        }
         s.push_str(")\n");
         s
+    }
+
+    /// Add a library form, replacing a same-named entry in place.
+    pub fn library_put(&mut self, form: Sexp) {
+        let form = canon_bools(form);
+        match library_name(&form).and_then(|n| self.library.iter().position(|f| library_name(f).as_deref() == Some(&n))) {
+            Some(i) => self.library[i] = form,
+            None => self.library.push(form),
+        }
     }
 
     pub fn read(src: &str) -> Result<Document, DocError> {
@@ -284,10 +308,11 @@ impl Document {
         if top.head() != Some("gradiance") {
             return Err(DocError::Format("expected (gradiance 1 ...)".into()));
         }
-        let mut doc = Document { nodes: BTreeMap::new(), next_id: 1 };
+        let mut doc = Document { nodes: BTreeMap::new(), next_id: 1, library: vec![] };
         for it in &items[2..] {
             match it.head() {
                 Some("next") => doc.next_id = it.as_list().and_then(|l| l.get(1)).and_then(Sexp::as_num).unwrap_or(1.0) as u64,
+                Some("library") => doc.library = it.as_list().map(|l| l[1..].to_vec()).unwrap_or_default(),
                 Some("node") => {
                     let n = node_from_sexp(it)?;
                     doc.next_id = doc.next_id.max(n.id + 1);
@@ -339,4 +364,29 @@ fn node_from_sexp(s: &Sexp) -> Result<Node, DocError> {
 
 pub fn fmt_v(x: f64) -> String {
     fmt_num((x * 1e6).round() / 1e6)
+}
+
+/// The name a library form defines, if it is a library-worthy definition:
+/// a function `define`, a `define-syntax`, or a `define` of a number/string.
+pub fn library_name(f: &Sexp) -> Option<String> {
+    let l = f.as_list()?;
+    match f.head()? {
+        "define-syntax" => l.get(1)?.as_sym().map(str::to_owned),
+        "define" => match l.get(1)? {
+            Sexp::List(h) => h.first()?.as_sym().map(str::to_owned),
+            Sexp::Sym(n) if matches!(l.get(2), Some(Sexp::Num(_) | Sexp::Str(_))) => Some(n.clone()),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// Steel prints quoted `#t`/`#f` as `true`/`false`; store that one spelling.
+fn canon_bools(s: Sexp) -> Sexp {
+    match s {
+        Sexp::Sym(x) if x == "#t" => Sexp::sym("true"),
+        Sexp::Sym(x) if x == "#f" => Sexp::sym("false"),
+        Sexp::List(l) => Sexp::List(l.into_iter().map(canon_bools).collect()),
+        o => o,
+    }
 }
