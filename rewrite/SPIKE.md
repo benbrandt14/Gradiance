@@ -76,7 +76,7 @@ The full tables are in `docs/spike-results.md`.
 | D6 | Query results are **JSON**, not s-expressions. | Easy for MCP. But the text surface then speaks two languages. | agent surface |
 | D7 | Retraction victim: the lower-priority origin first. On a tie, the body *without* a ground joint is released. A defaulted hinge becomes spherical. | This is one heuristic. In TWO_PLANE it originally released the slider and broke the mechanism. | nogoods |
 | D8 | Envelopes list **every** resolved default (67 for a small scene). | An agent cannot reason about 67 assumptions. Which assumptions are *material*? | S-9, provenance |
-| D9 | The spike UI is plain eframe, not the harvested kit. | S-4's cost (see above). | S-4 |
+| D9 | ~~The spike UI is plain eframe~~ **Reversed (owner):** the spike runs as a Physics workspace inside SolidCraft (`solidcraft-host/`, REPORT.md). | The eframe shell lost all of SolidCraft's UI. | S-4 |
 | D10 | **Resolved (owner intent):** Lisp is for humans/scripts; agents do not send Lisp. MCP exposes `call {op,args,kwargs,dry_run}`, `batch` (one undo step) and `query` as JSON straight into the registry, with no Steel involved. `run-script {name,args}` runs a user-authored library function. | Fuel/time limits for Steel remain only for user scripts (`eval_budget`); the agent surface no longer needs them. | agent safety |
 
 ## Round 2: the spikes the first pass skipped

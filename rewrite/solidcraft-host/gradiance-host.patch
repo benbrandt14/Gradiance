@@ -1,11 +1,17 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 49c4e06f..4b26827e 100644
+index 49c4e06f..716b06d1 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -257,6 +257,15 @@ version = "1.0.104"
+@@ -257,6 +257,21 @@ version = "1.0.104"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470"
  
++[[package]]
++name = "anymap3"
++version = "1.1.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "fb5dfbc6d8d2675589ccbe4d0fd61df2419075625f8c1a62325e718e2b0049f9"
++
 +[[package]]
 +name = "approx"
 +version = "0.5.1"
@@ -18,7 +24,81 @@ index 49c4e06f..4b26827e 100644
  [[package]]
  name = "arbitrary"
  version = "1.5.0"
-@@ -626,6 +635,19 @@ dependencies = [
+@@ -284,6 +299,15 @@ dependencies = [
+  "x11rb",
+ ]
+ 
++[[package]]
++name = "arc-swap"
++version = "1.9.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "84a22b5d51209f6de83d37a0b33d320acb8da88823e42a94c075140708f032a5"
++dependencies = [
++ "rustversion",
++]
++
+ [[package]]
+ name = "argon2"
+ version = "0.5.3"
+@@ -303,6 +327,12 @@ version = "0.3.9"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "76a2e8124351fda1ef8aaaa3bbd7ebbcb486bbcd4225aca0aa0d84bb2db8fecb"
+ 
++[[package]]
++name = "arrayvec"
++version = "0.5.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "23b62fc65de8e4e7f52534fb52b0f3ed04746ae267519eef2a83941e8085068b"
++
+ [[package]]
+ name = "arrayvec"
+ version = "0.7.8"
+@@ -554,6 +584,28 @@ version = "1.8.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
+ 
++[[package]]
++name = "bigdecimal"
++version = "0.4.11"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8fa3f3d8cbf4dffcfe4991de61d012bef509a409ecbe9dd41049bfe32b4d4653"
++dependencies = [
++ "autocfg",
++ "libm",
++ "num-bigint 0.4.8",
++ "num-integer",
++ "num-traits",
++]
++
++[[package]]
++name = "bincode"
++version = "1.3.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b1f45e9417d87227c7a56d22e471c6206462cba514c7590c09aff4cf6d1ddcad"
++dependencies = [
++ "serde",
++]
++
+ [[package]]
+ name = "bit-set"
+ version = "0.10.0"
+@@ -605,6 +657,15 @@ dependencies = [
+  "serde_core",
+ ]
+ 
++[[package]]
++name = "bitmaps"
++version = "2.1.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "031043d04099746d8db04daf1fa424b2bc8bd69d92b25962dcde24da39ab64a2"
++dependencies = [
++ "typenum",
++]
++
+ [[package]]
+ name = "bitvec"
+ version = "1.1.1"
+@@ -626,6 +687,19 @@ dependencies = [
   "digest 0.10.7",
  ]
  
@@ -28,7 +108,7 @@ index 49c4e06f..4b26827e 100644
 +source = "registry+https://github.com/rust-lang/crates.io-index"
 +checksum = "68fe79e887dd9b3d00ffb29973ff39df3d99b81e6fefbde49636989bd56264d6"
 +dependencies = [
-+ "arrayvec",
++ "arrayvec 0.7.8",
 + "cc",
 + "cfg-if",
 + "constant_time_eq",
@@ -38,7 +118,64 @@ index 49c4e06f..4b26827e 100644
  [[package]]
  name = "block-buffer"
  version = "0.10.4"
-@@ -1326,6 +1348,15 @@ dependencies = [
+@@ -1237,6 +1311,25 @@ dependencies = [
+  "thiserror 2.0.21",
+ ]
+ 
++[[package]]
++name = "codegen"
++version = "0.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ff61280aed771c3070e7dcc9e050c66f1eb1e3b96431ba66f9f74641d02fc41d"
++dependencies = [
++ "indexmap 1.9.3",
++]
++
++[[package]]
++name = "codespan-reporting"
++version = "0.11.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3538270d33cc669650c4b093848450d380def10c331d38c768e34cac80576e6e"
++dependencies = [
++ "termcolor",
++ "unicode-width 0.1.14",
++]
++
+ [[package]]
+ name = "codespan-reporting"
+ version = "0.13.1"
+@@ -1245,7 +1338,7 @@ checksum = "af491d569909a7e4dee0ad7db7f5341fef5c614d5b8ec8cf765732aba3cff681"
+ dependencies = [
+  "serde",
+  "termcolor",
+- "unicode-width",
++ "unicode-width 0.2.2",
+ ]
+ 
+ [[package]]
+@@ -1273,6 +1366,21 @@ dependencies = [
+  "memchr",
+ ]
+ 
++[[package]]
++name = "compact_str"
++version = "0.8.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7fd622ebbb56a5b2ccb651b32b911cdeb2a9b4b11776b2473bf26a26a286244e"
++dependencies = [
++ "castaway",
++ "cfg-if",
++ "itoa",
++ "rustversion",
++ "ryu",
++ "serde",
++ "static_assertions",
++]
++
+ [[package]]
+ name = "compact_str"
+ version = "0.10.0"
+@@ -1326,6 +1434,15 @@ dependencies = [
   "tiny-keccak",
  ]
  
@@ -54,7 +191,44 @@ index 49c4e06f..4b26827e 100644
  [[package]]
  name = "convert_case"
  version = "0.10.0"
-@@ -2040,6 +2071,12 @@ version = "1.2.1"
+@@ -1665,6 +1782,15 @@ dependencies = [
+  "crossbeam-utils",
+ ]
+ 
++[[package]]
++name = "crossbeam-queue"
++version = "0.3.14"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "03e8bd762f7479489c70ed6c768ddca99d7296857de437a68dcb2a94365b3fae"
++dependencies = [
++ "crossbeam-utils",
++]
++
+ [[package]]
+ name = "crossbeam-utils"
+ version = "0.8.23"
+@@ -1803,6 +1929,20 @@ dependencies = [
+  "syn 2.0.119",
+ ]
+ 
++[[package]]
++name = "dashmap"
++version = "6.2.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e6361d5c062261c78a176addb82d4c821ae42bed6089de0e12603cd25de2059c"
++dependencies = [
++ "cfg-if",
++ "crossbeam-utils",
++ "hashbrown 0.14.5",
++ "lock_api",
++ "once_cell",
++ "parking_lot_core",
++]
++
+ [[package]]
+ name = "data-url"
+ version = "0.3.2"
+@@ -2040,6 +2180,12 @@ version = "1.2.1"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "75b325c5dbd37f80359721ad39aca5a29fb04c89279657cffdda8736d0c0b9d2"
  
@@ -67,7 +241,7 @@ index 49c4e06f..4b26827e 100644
  [[package]]
  name = "dpi"
  version = "0.1.2"
-@@ -2304,6 +2341,15 @@ version = "0.6.1"
+@@ -2304,6 +2450,15 @@ version = "0.6.1"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "edd0f118536f44f5ccd48bcb8b111bdc3de888b58c74639dfb034a357d0f206d"
  
@@ -83,7 +257,76 @@ index 49c4e06f..4b26827e 100644
  [[package]]
  name = "encoding_rs"
  version = "0.8.42"
-@@ -2829,6 +2875,47 @@ dependencies = [
+@@ -2356,6 +2511,12 @@ dependencies = [
+  "syn 2.0.119",
+ ]
+ 
++[[package]]
++name = "env_home"
++version = "0.1.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c7f84e12ccf0a7ddc17a6c41c93326024c42920d7ee630d04950e6926645c0fe"
++
+ [[package]]
+ name = "epaint"
+ version = "0.37.0"
+@@ -2632,6 +2793,17 @@ version = "0.3.34"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "92d699e522242e69e3003b94ecc1f960f3a5e015aa7c5d7486e65ad01dd94f5e"
+ 
++[[package]]
++name = "futures-executor"
++version = "0.3.34"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "031b47cf1a3c6cc8bc2fc76cd437f521619387907d469316e7c0bc278f1f5432"
++dependencies = [
++ "futures-core",
++ "futures-task",
++ "futures-util",
++]
++
+ [[package]]
+ name = "futures-io"
+ version = "0.3.34"
+@@ -2702,6 +2874,16 @@ dependencies = [
+  "zeroize",
+ ]
+ 
++[[package]]
++name = "generic_singleton"
++version = "0.5.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ab6e923c8e978e57cf63e2e200ca967d1d20f0ea2662b28f6d4e11c44aa6ab16"
++dependencies = [
++ "anymap3",
++ "parking_lot",
++]
++
+ [[package]]
+ name = "gerber-types"
+ version = "0.7.0"
+@@ -2761,9 +2943,11 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "899def5c37c4fd7b2664648c28120ecec138e4d395b459e5ca34f9cce2dd77fd"
+ dependencies = [
+  "cfg-if",
++ "js-sys",
+  "libc",
+  "r-efi 5.3.0",
+  "wasip2",
++ "wasm-bindgen",
+ ]
+ 
+ [[package]]
+@@ -2808,7 +2992,7 @@ checksum = "0bf7f043f89559805f8c7cacc432749b2fa0d0a0a9ee46ce47164ed5ba7f126c"
+ dependencies = [
+  "fnv",
+  "hashbrown 0.16.1",
+- "indexmap",
++ "indexmap 2.14.2",
+  "stable_deref_trait",
+ ]
+ 
+@@ -2829,6 +3013,47 @@ dependencies = [
   "xml-rs",
  ]
  
@@ -131,7 +374,20 @@ index 49c4e06f..4b26827e 100644
  [[package]]
  name = "glifo"
  version = "0.3.0"
-@@ -2973,6 +3060,44 @@ dependencies = [
+@@ -2845,6 +3070,12 @@ dependencies = [
+  "vello_common",
+ ]
+ 
++[[package]]
++name = "glob"
++version = "0.3.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e4eba85ea1d0a966a983acd07deee566e67395d2d96b6fb39e62b5a833f1eb0b"
++
+ [[package]]
+ name = "glow"
+ version = "0.17.0"
+@@ -2973,6 +3204,53 @@ dependencies = [
   "windows",
  ]
  
@@ -163,6 +419,15 @@ index 49c4e06f..4b26827e 100644
 +]
 +
 +[[package]]
++name = "gradiance-lisp"
++version = "0.0.1"
++dependencies = [
++ "gradiance-doc",
++ "serde_json",
++ "steel-core",
++]
++
++[[package]]
 +name = "gradiance-sim"
 +version = "0.0.1"
 +dependencies = [
@@ -176,7 +441,7 @@ index 49c4e06f..4b26827e 100644
  [[package]]
  name = "group"
  version = "0.13.0"
-@@ -3017,6 +3142,15 @@ dependencies = [
+@@ -3017,6 +3295,32 @@ dependencies = [
   "smallvec",
  ]
  
@@ -189,10 +454,27 @@ index 49c4e06f..4b26827e 100644
 + "byteorder",
 +]
 +
++[[package]]
++name = "hashbrown"
++version = "0.12.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8a9ee70c43aaf417c914396645a0fa852624801b24ebb7ae78fe8272889ac888"
++
++[[package]]
++name = "hashbrown"
++version = "0.14.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e5274423e17b7c9fc20b6e7e208532f9b19825d82dfd615708b70edd83df41f1"
++dependencies = [
++ "ahash",
++ "allocator-api2",
++ "serde",
++]
++
  [[package]]
  name = "hashbrown"
  version = "0.15.5"
-@@ -3050,6 +3184,16 @@ dependencies = [
+@@ -3050,6 +3354,16 @@ dependencies = [
   "serde_core",
  ]
  
@@ -209,7 +491,124 @@ index 49c4e06f..4b26827e 100644
  [[package]]
  name = "heck"
  version = "0.5.0"
-@@ -3737,6 +3881,16 @@ version = "0.6.0"
+@@ -3148,6 +3462,28 @@ dependencies = [
+  "cc",
+ ]
+ 
++[[package]]
++name = "icu_casemap"
++version = "2.4.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1a6f143e9349267b80ae071a6ec25d4797c45756d8b2671a8b24b7b25b81ab94"
++dependencies = [
++ "icu_casemap_data",
++ "icu_collections",
++ "icu_locale_core",
++ "icu_properties",
++ "icu_provider",
++ "potential_utf",
++ "writeable",
++ "zerovec",
++]
++
++[[package]]
++name = "icu_casemap_data"
++version = "2.4.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "71a5c321208537711696af55bc2ab5dad939e4f6e0aef92dd6a2555deceedf3a"
++
+ [[package]]
+ name = "icu_collections"
+ version = "2.4.0"
+@@ -3156,6 +3492,7 @@ checksum = "fe090a42a0d3140fed8c63263ed1fecc02422cb2f4bfe55cd8de2de1b8e105dd"
+ dependencies = [
+  "displaydoc",
+  "potential_utf",
++ "serde",
+  "utf8_iter",
+  "yoke",
+  "zerofrom",
+@@ -3319,6 +3656,32 @@ dependencies = [
+  "icu_properties",
+ ]
+ 
++[[package]]
++name = "im-lists"
++version = "0.12.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "efa84651d82cf312cc1d1f1acf609debffbd672c13ae6c25f05b6b0e864c3290"
++dependencies = [
++ "allocator-api2",
++ "generic_singleton",
++ "smallvec",
++]
++
++[[package]]
++name = "im-rc"
++version = "15.1.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "af1955a75fa080c677d3972822ec4bad316169ab1cfc6c257a942c2265dbe5fe"
++dependencies = [
++ "bitmaps",
++ "rand_core 0.6.4",
++ "rand_xoshiro",
++ "serde",
++ "sized-chunks",
++ "typenum",
++ "version_check",
++]
++
+ [[package]]
+ name = "image"
+ version = "0.25.10"
+@@ -3354,6 +3717,16 @@ version = "0.15.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "65b27460c2c92b037f3f94c538ed9a3342f3fdf923606781629ccb35f82d042a"
+ 
++[[package]]
++name = "indexmap"
++version = "1.9.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "bd070e393353796e801d209ad339e89596eb4c8d430d18ede6a1cced8fafbd99"
++dependencies = [
++ "autocfg",
++ "hashbrown 0.12.3",
++]
++
+ [[package]]
+ name = "indexmap"
+ version = "2.14.2"
+@@ -3597,12 +3970,24 @@ checksum = "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
+ name = "kurbo"
+ version = "0.13.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "4b60dfc32f652b926df6192e55525b16d186c69d47876c3ead4da5cc9f8450e2"
++checksum = "4b60dfc32f652b926df6192e55525b16d186c69d47876c3ead4da5cc9f8450e2"
++dependencies = [
++ "arrayvec 0.7.8",
++ "euclid",
++ "polycool",
++ "smallvec",
++]
++
++[[package]]
++name = "lasso"
++version = "0.7.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6e14eda50a3494b3bf7b9ce51c52434a761e383d7238ce1dd5dcec2fbc13e9fb"
+ dependencies = [
+- "arrayvec",
+- "euclid",
+- "polycool",
+- "smallvec",
++ "ahash",
++ "dashmap",
++ "hashbrown 0.14.5",
++ "serde",
+ ]
+ 
+ [[package]]
+@@ -3737,6 +4122,16 @@ version = "0.6.0"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "dae608c151f68243f2b000364e1f7b186d9c29845f7d2d85bd31b9ad77ad552b"
  
@@ -226,7 +625,32 @@ index 49c4e06f..4b26827e 100644
  [[package]]
  name = "maybe-owned"
  version = "0.3.4"
-@@ -3890,6 +4044,37 @@ dependencies = [
+@@ -3858,15 +4253,15 @@ version = "30.0.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "fd0dd362bf26c0ffdd143df6da66a25d287e196eff482f117771010b207ad163"
+ dependencies = [
+- "arrayvec",
++ "arrayvec 0.7.8",
+  "bit-set",
+  "bitflags 2.13.2",
+  "cfg-if",
+  "cfg_aliases",
+- "codespan-reporting",
++ "codespan-reporting 0.13.1",
+  "half",
+  "hashbrown 0.17.1",
+- "indexmap",
++ "indexmap 2.14.2",
+  "libm",
+  "log",
+  "naga-types",
+@@ -3885,11 +4280,42 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "14474170feb673cfb18b3565111a9869797cc1d290fb9ec969c53f5e1e231c6d"
+ dependencies = [
+  "hashbrown 0.17.1",
+- "indexmap",
++ "indexmap 2.14.2",
+  "rustc-hash 1.1.0",
   "thiserror 2.0.21",
  ]
  
@@ -264,7 +688,15 @@ index 49c4e06f..4b26827e 100644
  [[package]]
  name = "ndk"
  version = "0.9.0"
-@@ -4044,6 +4229,17 @@ dependencies = [
+@@ -4006,6 +4432,7 @@ checksum = "c89e69e7e0f03bea5ef08013795c25018e101932225a656383bd384495ecc367"
+ dependencies = [
+  "num-integer",
+  "num-traits",
++ "serde",
+ ]
+ 
+ [[package]]
+@@ -4044,6 +4471,17 @@ dependencies = [
   "num-traits",
  ]
  
@@ -282,7 +714,51 @@ index 49c4e06f..4b26827e 100644
  [[package]]
  name = "num-integer"
  version = "0.1.47"
-@@ -4818,6 +5014,34 @@ dependencies = [
+@@ -4072,6 +4510,7 @@ dependencies = [
+  "num-bigint 0.4.8",
+  "num-integer",
+  "num-traits",
++ "serde",
+ ]
+ 
+ [[package]]
+@@ -4460,7 +4899,7 @@ checksum = "2e5a6c098c7a3b6547378093f5cc30bc54fd361ce711e05293a5cc589562739b"
+ dependencies = [
+  "crc32fast",
+  "hashbrown 0.17.1",
+- "indexmap",
++ "indexmap 2.14.2",
+  "memchr",
+ ]
+ 
+@@ -4529,6 +4968,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "8c7c9e0d9b23589f26070720bac724174bfec1083e82f7854cdd0267518343c0"
+ dependencies = [
+  "num-traits",
++ "rand 0.8.8",
++ "serde",
+ ]
+ 
+ [[package]]
+@@ -4626,7 +5067,7 @@ dependencies = [
+  "smallvec",
+  "textwrap",
+  "unicode-segmentation",
+- "unicode-width",
++ "unicode-width 0.2.2",
+ ]
+ 
+ [[package]]
+@@ -4723,7 +5164,7 @@ version = "0.161.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "f05b91707903b66f02d6aa4a623edbc9e7b847eac71bf97baaeafd1085a93ffb"
+ dependencies = [
+- "compact_str",
++ "compact_str 0.10.0",
+  "hashbrown 0.17.1",
+  "memchr",
+  "oxc_allocator",
+@@ -4818,6 +5259,34 @@ dependencies = [
   "windows-link",
  ]
  
@@ -293,7 +769,7 @@ index 49c4e06f..4b26827e 100644
 +checksum = "7b626edc0b497dba4bdf6e1e0797895294ed9f61dac2bd28cb5d34d37ad2ca7e"
 +dependencies = [
 + "approx",
-+ "arrayvec",
++ "arrayvec 0.7.8",
 + "bitflags 2.13.2",
 + "downcast-rs 2.0.2",
 + "either",
@@ -317,7 +793,43 @@ index 49c4e06f..4b26827e 100644
  [[package]]
  name = "password-hash"
  version = "0.5.0"
-@@ -5215,6 +5439,19 @@ name = "profiling"
+@@ -4877,7 +5346,7 @@ checksum = "8701b58ea97060d5e5b155d383a69952a60943f0e6dfe30b04c287beb0b27455"
+ dependencies = [
+  "fixedbitset",
+  "hashbrown 0.15.5",
+- "indexmap",
++ "indexmap 2.14.2",
+ ]
+ 
+ [[package]]
+@@ -5115,7 +5584,7 @@ version = "0.4.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "50596ddc09eb5ad5f75cacd40209568e66df71baf86e1499a0e99c4cff12a5a6"
+ dependencies = [
+- "arrayvec",
++ "arrayvec 0.7.8",
+ ]
+ 
+ [[package]]
+@@ -5183,6 +5652,17 @@ version = "0.3.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "e8cf8e6a8aa66ce33f63993ffc4ea4271eb5b0530a9002db8455ea6050c77bfa"
+ 
++[[package]]
++name = "pretty"
++version = "0.12.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0d22152487193190344590e4f30e219cf3fe140d9e7a3fdb683d82aa2c5f4156"
++dependencies = [
++ "arrayvec 0.5.2",
++ "typed-arena",
++ "unicode-width 0.2.2",
++]
++
+ [[package]]
+ name = "primeorder"
+ version = "0.13.6"
+@@ -5215,6 +5695,19 @@ name = "profiling"
  version = "1.0.18"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "3d595e54a326bc53c1c197b32d295e14b169e3cfeaa8dc82b529f947fba6bcf5"
@@ -337,7 +849,77 @@ index 49c4e06f..4b26827e 100644
  
  [[package]]
  name = "proptest"
-@@ -5364,6 +5601,28 @@ version = "0.1.5"
+@@ -5310,8 +5803,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "e058c7de0b26af77780c769414d6257830bb240f3c38477dbc2c16e5f54d6d4c"
+ dependencies = [
+  "libc",
+- "rand_chacha",
++ "rand_chacha 0.3.1",
+  "rand_core 0.6.4",
++ "serde",
++]
++
++[[package]]
++name = "rand"
++version = "0.9.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b9ef1d0d795eb7d84685bca4f72f3649f064e6641543d3a8c415898726a57b41"
++dependencies = [
++ "rand_chacha 0.9.0",
++ "rand_core 0.9.5",
+ ]
+ 
+ [[package]]
+@@ -5334,6 +5838,16 @@ dependencies = [
+  "rand_core 0.6.4",
+ ]
+ 
++[[package]]
++name = "rand_chacha"
++version = "0.9.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d3022b5f1df60f26e1ffddd6c66e8aa15de382ae63b3a0c1bfc0e4d3e3f325cb"
++dependencies = [
++ "ppv-lite86",
++ "rand_core 0.9.5",
++]
++
+ [[package]]
+ name = "rand_core"
+ version = "0.6.4"
+@@ -5341,6 +5855,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "ec0be4795e2f6a28069bec0b5ff3e2ac9bafc99e6a9a7dc3547996c5c816922c"
+ dependencies = [
+  "getrandom 0.2.17",
++ "serde",
++]
++
++[[package]]
++name = "rand_core"
++version = "0.9.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "76afc826de14238e6e8c374ddcc1fa19e374fd8dd986b0d2af0d02377261d83c"
++dependencies = [
++ "getrandom 0.3.4",
+ ]
+ 
+ [[package]]
+@@ -5358,12 +5882,43 @@ dependencies = [
+  "rand_core 0.10.1",
+ ]
+ 
++[[package]]
++name = "rand_xoshiro"
++version = "0.6.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6f97cdb2a36ed4183de61b2f824cc45c9f1037f28afe0a322e9fff4c108b5aaa"
++dependencies = [
++ "rand_core 0.6.4",
++]
++
+ [[package]]
+ name = "range-alloc"
+ version = "0.1.5"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "ca45419789ae5a7899559e9512e58ca889e41f04f1f2445e9f4b290ceccd1d08"
  
@@ -348,7 +930,7 @@ index 49c4e06f..4b26827e 100644
 +checksum = "033e2edc815d61ab97bd74ed5d1cbea5ebe575218774a7cfedbd3551f0033317"
 +dependencies = [
 + "approx",
-+ "arrayvec",
++ "arrayvec 0.7.8",
 + "bitflags 2.13.2",
 + "glamx",
 + "log",
@@ -366,7 +948,7 @@ index 49c4e06f..4b26827e 100644
  [[package]]
  name = "raw-window-handle"
  version = "0.6.2"
-@@ -5382,6 +5641,12 @@ dependencies = [
+@@ -5382,6 +5937,12 @@ dependencies = [
   "objc2-quartz-core 0.3.2",
  ]
  
@@ -379,7 +961,16 @@ index 49c4e06f..4b26827e 100644
  [[package]]
  name = "rayon"
  version = "1.12.0"
-@@ -5734,6 +5999,17 @@ dependencies = [
+@@ -5611,7 +6172,7 @@ checksum = "c3925b784c0bee6542637e425ed7511a63257bf11b7ecf51ffd845e2d24d9163"
+ dependencies = [
+  "ahash",
+  "bitflags 2.13.2",
+- "compact_str",
++ "compact_str 0.10.0",
+  "no-std-compat",
+  "num-traits",
+  "once_cell",
+@@ -5734,6 +6295,17 @@ dependencies = [
   "zeroize",
  ]
  
@@ -397,7 +988,23 @@ index 49c4e06f..4b26827e 100644
  [[package]]
  name = "rustc-demangle"
  version = "0.1.28"
-@@ -6261,6 +6537,18 @@ dependencies = [
+@@ -6225,6 +6797,15 @@ dependencies = [
+  "keccak",
+ ]
+ 
++[[package]]
++name = "shared_vector"
++version = "0.4.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "673aacfea9afcf271e69d700140dc2a3e2ff44b1092dd0de71fdd4e5c26672a2"
++dependencies = [
++ "allocator-api2",
++]
++
+ [[package]]
+ name = "shlex"
+ version = "2.0.1"
+@@ -6261,6 +6842,18 @@ dependencies = [
   "rand_core 0.6.4",
  ]
  
@@ -416,17 +1023,283 @@ index 49c4e06f..4b26827e 100644
  [[package]]
  name = "simd-adler32"
  version = "0.3.10"
-@@ -7561,6 +7849,9 @@ dependencies = [
+@@ -6298,6 +6891,16 @@ version = "1.0.4"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "33f4fe9184a62d842c9ef383018f3306d8ba224fd9d836f56d7288308847c256"
+ 
++[[package]]
++name = "sized-chunks"
++version = "0.6.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "16d69225bde7a69b235da73377861095455d298f2b970996eec25ddbb42b3d1e"
++dependencies = [
++ "bitmaps",
++ "typenum",
++]
++
+ [[package]]
+ name = "skrifa"
+ version = "0.44.0"
+@@ -7561,6 +8164,10 @@ dependencies = [
   "flate2",
   "fontdb",
   "getrandom 0.2.17",
 + "gradiance-doc",
 + "gradiance-engine",
++ "gradiance-lisp",
 + "gradiance-sim",
   "image",
   "log",
   "minisign-verify",
-@@ -8974,7 +9265,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+@@ -7829,6 +8436,112 @@ version = "1.1.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
+ 
++[[package]]
++name = "steel-core"
++version = "0.8.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1341b81ac9c27acc592a7f76eebeb4a4420d1099d7419f1b1ee9eb7fcca13a15"
++dependencies = [
++ "arc-swap",
++ "bigdecimal",
++ "bincode",
++ "chrono",
++ "codespan-reporting 0.11.1",
++ "compact_str 0.8.2",
++ "crossbeam-channel",
++ "crossbeam-queue",
++ "crossbeam-utils",
++ "env_home",
++ "futures-executor",
++ "futures-task",
++ "futures-util",
++ "getrandom 0.3.4",
++ "glob",
++ "httparse",
++ "icu_casemap",
++ "im-lists",
++ "im-rc",
++ "js-sys",
++ "lasso",
++ "log",
++ "md-5",
++ "num-bigint 0.4.8",
++ "num-integer",
++ "num-rational",
++ "num-traits",
++ "once_cell",
++ "parking_lot",
++ "polling",
++ "rand 0.9.5",
++ "rustc-hash 2.1.3",
++ "serde",
++ "serde_json",
++ "shared_vector",
++ "smallvec",
++ "steel-derive",
++ "steel-gen",
++ "steel-parser",
++ "steel-quickscope",
++ "strsim",
++ "thin-vec",
++ "weak-table",
++ "which",
++ "xdg",
++]
++
++[[package]]
++name = "steel-derive"
++version = "0.8.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6aafbd673d0b2608265b0cf3efe658b02b7df63b5e24e06ea577c8df74c28318"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "steel-gen"
++version = "0.8.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f5a50f7edabcb04ee04fe75b8f9aabda6406c6530ca8249f1fb22f212e3f6bb8"
++dependencies = [
++ "codegen",
++ "serde",
++]
++
++[[package]]
++name = "steel-parser"
++version = "0.8.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "84f6650f442ea330ed5ed0955ed8b360d5bbc79e01bdf53c9791cae826a0ac28"
++dependencies = [
++ "compact_str 0.8.2",
++ "dashmap",
++ "lasso",
++ "log",
++ "num-bigint 0.4.8",
++ "num-rational",
++ "num-traits",
++ "once_cell",
++ "ordered-float",
++ "pretty",
++ "rustc-hash 2.1.3",
++ "serde",
++ "smallvec",
++ "thin-vec",
++]
++
++[[package]]
++name = "steel-quickscope"
++version = "0.3.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ef8c0e39b13a8e6306980b2d2fa343c6b23ded3464906706ca1e046651ca7bf2"
++dependencies = [
++ "indexmap 2.14.2",
++ "smallvec",
++]
++
+ [[package]]
+ name = "strict-num"
+ version = "0.1.1"
+@@ -7990,7 +8703,7 @@ checksum = "6ecfad6c3abc80a577f2b91c1e412ee57e7a060d430b553c1b0c940974ebcd49"
+ dependencies = [
+  "icu_segmenter",
+  "smawk",
+- "unicode-width",
++ "unicode-width 0.2.2",
+ ]
+ 
+ [[package]]
+@@ -7998,6 +8711,9 @@ name = "thin-vec"
+ version = "0.2.21"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "d6a4b9ba8738cb4a4f399d37e266becfd475e75eb73425b87a05a2f2039ba63e"
++dependencies = [
++ "serde",
++]
+ 
+ [[package]]
+ name = "thiserror"
+@@ -8075,7 +8791,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "47ffee5eaaf5527f630fb0e356b90ebdec84d5d18d937c5e440350f88c5a91ea"
+ dependencies = [
+  "arrayref",
+- "arrayvec",
++ "arrayvec 0.7.8",
+  "bytemuck",
+  "cfg-if",
+  "log",
+@@ -8126,7 +8842,7 @@ version = "0.9.12+spec-1.1.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "cf92845e79fc2e2def6a5d828f0801e29a2f8acc037becc5ab08595c7d5e9863"
+ dependencies = [
+- "indexmap",
++ "indexmap 2.14.2",
+  "serde_core",
+  "serde_spanned",
+  "toml_datetime 0.7.5+spec-1.1.0",
+@@ -8141,7 +8857,7 @@ version = "1.1.8+spec-1.1.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "20489e00e4d8741d6be680764cc12e270655e375a20d1011e844a9c3379e678d"
+ dependencies = [
+- "indexmap",
++ "indexmap 2.14.2",
+  "serde_core",
+  "serde_spanned",
+  "toml_datetime 1.1.2+spec-1.1.0",
+@@ -8174,7 +8890,7 @@ version = "0.25.15+spec-1.1.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "1340ea94a5856333492c9064b02c778b191dd2c853778d9609debdcdfea3a614"
+ dependencies = [
+- "indexmap",
++ "indexmap 2.14.2",
+  "toml_datetime 1.1.2+spec-1.1.0",
+  "toml_parser",
+  "toml_writer",
+@@ -8287,6 +9003,12 @@ dependencies = [
+  "rustc-hash 2.1.3",
+ ]
+ 
++[[package]]
++name = "typed-arena"
++version = "2.0.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6af6ae20167a9ece4bcb41af5b80f8a1f1df981f6391189ce00fd257af04126a"
++
+ [[package]]
+ name = "typed-path"
+ version = "0.13.0"
+@@ -8385,6 +9107,12 @@ version = "1.13.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "c6f5d3c3b1bf09027a88a6bc961fc00497d651009560b5463668dc81b0fa87a8"
+ 
++[[package]]
++name = "unicode-width"
++version = "0.1.14"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7dd6e30e90baa6f72411720665d41d89b9a3d039dc45b8faea1ddd07f617f6af"
++
+ [[package]]
+ name = "unicode-width"
+ version = "0.2.2"
+@@ -8663,7 +9391,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "5d1880dd9a848aa68f387966256c34ad49abb4607e3cfa35720d2723d0591cd3"
+ dependencies = [
+  "anyhow",
+- "indexmap",
++ "indexmap 2.14.2",
+  "wasm-encoder 0.254.2",
+  "wasmparser 0.254.2",
+ ]
+@@ -8676,7 +9404,7 @@ checksum = "c5ff8685b587722894b6f25958fc608d315b93b8d23647bfb567664e7006d757"
+ dependencies = [
+  "bitflags 2.13.2",
+  "hashbrown 0.17.1",
+- "indexmap",
++ "indexmap 2.14.2",
+  "semver",
+  "serde",
+ ]
+@@ -8688,7 +9416,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "4f5fa0a054ae153606df820eb0a84213e28cda41bbe04ba2628e71b6ba100fcb"
+ dependencies = [
+  "bitflags 2.13.2",
+- "indexmap",
++ "indexmap 2.14.2",
+  "semver",
+ ]
+ 
+@@ -8760,7 +9488,7 @@ dependencies = [
+  "cranelift-entity",
+  "gimli 0.33.0",
+  "hashbrown 0.17.1",
+- "indexmap",
++ "indexmap 2.14.2",
+  "log",
+  "object 0.39.1",
+  "postcard",
+@@ -8940,7 +9668,7 @@ dependencies = [
+  "anyhow",
+  "bitflags 2.13.2",
+  "heck",
+- "indexmap",
++ "indexmap 2.14.2",
+  "wit-component",
+  "wit-parser",
+ ]
+@@ -8954,7 +9682,7 @@ dependencies = [
+  "bumpalo",
+  "leb128fmt",
+  "memchr",
+- "unicode-width",
++ "unicode-width 0.2.2",
+  "wasm-encoder 0.263.0",
+ ]
+ 
+@@ -8974,7 +9702,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "38a91b4eaddff87b1cd1074985e3713da4af2c49742d1b356b2c01670a67a078"
  dependencies = [
   "cc",
@@ -435,10 +1308,68 @@ index 49c4e06f..4b26827e 100644
   "rustix 1.1.6",
   "scoped-tls",
   "smallvec",
-@@ -9336,6 +9627,15 @@ dependencies = [
+@@ -9102,6 +9830,12 @@ dependencies = [
+  "pkg-config",
+ ]
+ 
++[[package]]
++name = "weak-table"
++version = "0.3.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "323f4da9523e9a669e1eaf9c6e763892769b1d38c623913647bfdc1532fe4549"
++
+ [[package]]
+ name = "web-sys"
+ version = "0.3.106"
+@@ -9159,7 +9893,7 @@ version = "30.0.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "146fc3d654250e6207921a66c87534c621bc886c70df83dcf466c1d66813810e"
+ dependencies = [
+- "arrayvec",
++ "arrayvec 0.7.8",
+  "bitflags 2.13.2",
+  "bytemuck",
+  "cfg-if",
+@@ -9189,7 +9923,7 @@ version = "30.0.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "ad661da2ee99f208c30090b585284b2ab5b8bf2358ddf2d2215592808ec62f1a"
+ dependencies = [
+- "arrayvec",
++ "arrayvec 0.7.8",
+  "bit-set",
+  "bit-vec",
+  "bitflags 2.13.2",
+@@ -9197,7 +9931,7 @@ dependencies = [
+  "cfg_aliases",
+  "document-features",
+  "hashbrown 0.17.1",
+- "indexmap",
++ "indexmap 2.14.2",
+  "log",
+  "naga",
+  "naga-types",
+@@ -9261,7 +9995,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "a57452fe453658e141aafdb09de1028afa498805fab518238ddf372a518813ff"
+ dependencies = [
+  "android_system_properties",
+- "arrayvec",
++ "arrayvec 0.7.8",
+  "ash",
+  "bit-set",
+  "bitflags 2.13.2",
+@@ -9336,6 +10070,24 @@ dependencies = [
   "web-sys",
  ]
  
++[[package]]
++name = "which"
++version = "8.0.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "02dcfab1bfc27ac683a5d3575510a6790986484b7ff56ccfc0aece0ec490f7db"
++dependencies = [
++ "libc",
++]
++
 +[[package]]
 +name = "wide"
 +version = "1.8.0"
@@ -451,6 +1382,46 @@ index 49c4e06f..4b26827e 100644
  [[package]]
  name = "widestring"
  version = "1.2.1"
+@@ -9765,7 +10517,7 @@ checksum = "1c96b3cea6838dbea55173baa56991fcb087896c321b0a770db201e5a0bd3506"
+ dependencies = [
+  "anyhow",
+  "bitflags 2.13.2",
+- "indexmap",
++ "indexmap 2.14.2",
+  "log",
+  "serde",
+  "serde_derive",
+@@ -9785,7 +10537,7 @@ dependencies = [
+  "anyhow",
+  "hashbrown 0.17.1",
+  "id-arena",
+- "indexmap",
++ "indexmap 2.14.2",
+  "log",
+  "semver",
+  "serde",
+@@ -9878,6 +10630,12 @@ version = "0.3.11"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "163b33ed8786455e2fa5d72f554057ce3f3182425434f756cd39c99839d88e23"
+ 
++[[package]]
++name = "xdg"
++version = "3.0.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2fb433233f2df9344722454bc7e96465c9d03bff9d77c248f9e7523fe79585b5"
++
+ [[package]]
+ name = "xdg-home"
+ version = "1.3.0"
+@@ -10234,7 +10992,7 @@ dependencies = [
+  "crc32fast",
+  "flate2",
+  "getrandom 0.4.3",
+- "indexmap",
++ "indexmap 2.14.2",
+  "memchr",
+  "nix 0.31.3",
+  "typed-path",
 diff --git a/Cargo.toml b/Cargo.toml
 index 30303507..1f797a0d 100644
 --- a/Cargo.toml
@@ -465,10 +1436,10 @@ index 30303507..1f797a0d 100644
  [workspace.package]
  version = "0.67.1"
 diff --git a/crates/ui-egui/Cargo.toml b/crates/ui-egui/Cargo.toml
-index d75f52c1..6c43d2a6 100644
+index d75f52c1..d94898cb 100644
 --- a/crates/ui-egui/Cargo.toml
 +++ b/crates/ui-egui/Cargo.toml
-@@ -35,6 +35,10 @@ usage-stats = ["dep:getrandom", "solidcraft-engine/usage-stats"]
+@@ -35,6 +35,11 @@ usage-stats = ["dep:getrandom", "solidcraft-engine/usage-stats"]
  mas = ["solidcraft-engine/mas"]
  
  [dependencies]
@@ -476,6 +1447,7 @@ index d75f52c1..6c43d2a6 100644
 +gradiance-doc = { path = "../../gradiance/crates/gradiance-doc" }
 +gradiance-sim = { path = "../../gradiance/crates/gradiance-sim" }
 +gradiance-engine = { path = "../../gradiance/crates/gradiance-engine" }
++gradiance-lisp = { path = "../../gradiance/crates/gradiance-lisp" }
  # det: the transcendental functions, the same bits on every platform (#13866).
  cad-geom = { workspace = true }
  # Security-scoped bookmarks of opened files and linked designs (Mac App Store build, #26091);
@@ -502,16 +1474,19 @@ index 2ab2b5ab..856a04e0 100644
              let result = p.get("workspace").and_then(Value::as_str).map_or(Ok(()), |workspace| crate::workspace::enter(app, workspace));
 diff --git a/crates/ui-egui/src/gradiance_host.rs b/crates/ui-egui/src/gradiance_host.rs
 new file mode 100644
-index 00000000..eefe0010
+index 00000000..086f42a8
 --- /dev/null
 +++ b/crates/ui-egui/src/gradiance_host.rs
-@@ -0,0 +1,498 @@
+@@ -0,0 +1,751 @@
 +//! The Physics (Gradiance) workspace: a Gradiance `Session` (its own document, separate from the
 +//! CAD document) and a live `Sim`, drawn into SolidCraft's own viewport as a transient GPU scene
 +//! (the slot the tool previews use), so navigation, view cube, lighting, grid and theme are
 +//! SolidCraft's. Step 1 of the hosting spike: demos, play / pause / reset, no editing tools yet.
 +mod geom;
++mod panels;
++pub(crate) use panels::{console_panel, inspector_panel, tree_panel};
 +
++use std::collections::BTreeMap;
 +use std::sync::{Arc, Mutex};
 +
 +use egui::{Rect, Ui};
@@ -520,6 +1495,7 @@ index 00000000..eefe0010
 +use gradiance_doc::sexpr::Sexp;
 +use gradiance_doc::{Document, Session};
 +use gradiance_engine::{fixtures, registry};
++use gradiance_lisp::Lisp;
 +use gradiance_sim::{PlanarMode, Sim};
 +use solidcraft_viewport_gpu::view::{GpuScene, SceneSlot};
 +
@@ -533,6 +1509,38 @@ index 00000000..eefe0010
 +
 +pub(crate) const DEMOS: [(&str, &str); 5] =
 +    [("four-bar", "Four-bar"), ("pendulum", "Pendulum"), ("nested", "Nested frames"), ("cross", "Cross-frame"), ("globe", "Globe")];
++
++/// A body-built four-bar, authored as a Lisp macro so its nodes carry `#:by macro:four-bar`.
++const FOUR_BAR_LISP: &str = r#"
++(define (ang dx dy) (if (> dx 0) (atan (/ dy dx)) (+ 3.141592653589793 (atan (/ dy dx)))))
++(define (four-bar d a b c)
++  (let* ((dd (- d a))
++         (x (/ (+ (* dd dd) (* b b) (- (* c c))) (* 2 dd)))
++         (h (sqrt (- (* b b) (* x x))))
++         (bx (+ a x))
++         (cr (body #:name "crank" #:shape (box a 0.02) #:at (v (/ a 2) 0) #:density 800))
++         (co (body #:name "coupler" #:shape (box b 0.02) #:at (v (/ (+ a bx) 2) (/ h 2)) #:angle (ang x h) #:density 800))
++         (ro (body #:name "rocker" #:shape (box c 0.02) #:at (v (/ (+ d bx) 2) (/ h 2)) #:angle (ang (- bx d) h) #:density 800)))
++    (joint 'ground cr #:at (v 0 0) #:motor 6.283185307179586 #:name "O")
++    (joint cr co #:at (v a 0) #:name "A")
++    (joint co ro #:at (v bx h) #:name "B")
++    (joint 'ground ro #:at (v d 0) #:name "Q")))
++(four-bar 0.4 0.1 0.35 0.3)
++"#;
++
++/// A convex body solid as outward face planes (normal, point), for click-picking.
++pub(crate) struct PickSolid {
++    id: NodeId,
++    planes: Vec<(V3, V3)>,
++}
++
++#[derive(Default, PartialEq, Clone, Copy)]
++pub(crate) enum ConsoleTab {
++    #[default]
++    Console,
++    Document,
++    Journal,
++}
 +
 +const HUES: [[u8; 3]; 5] = [[110, 170, 230], [230, 160, 90], [140, 210, 140], [210, 130, 200], [220, 210, 110]];
 +
@@ -554,6 +1562,26 @@ index 00000000..eefe0010
 +    env_checked: bool,
 +    play_budget: Option<u64>,
 +    status: String,
++    /// Lisp hosting: one steel engine on the UI thread, evaluating against `sess` (cold path only).
++    lisp: Option<Lisp>,
++    sel: Option<NodeId>,
++    active_frame: Option<NodeId>,
++    reveal: bool,
++    pub place_tool: bool,
++    console_in: String,
++    log: Vec<(String, bool)>,
++    console_tab: ConsoleTab,
++    /// The printed document, refreshed when the document changes.
++    text: String,
++    picks: Vec<PickSolid>,
++    /// joint id -> (body b, anchor in b's local frame) captured when the sim is compiled.
++    joint_local: BTreeMap<NodeId, (NodeId, V3)>,
++    trace: Vec<V3>,
++    trace_of: Option<NodeId>,
++    pub show_trace: bool,
++    step_ms: f64,
++    launch_select: Option<String>,
++    launch_lisp: Option<String>,
 +}
 +
 +impl Default for State {
@@ -575,6 +1603,23 @@ index 00000000..eefe0010
 +            env_checked: false,
 +            play_budget: None,
 +            status: String::new(),
++            lisp: None,
++            sel: None,
++            active_frame: None,
++            reveal: false,
++            place_tool: false,
++            console_in: String::new(),
++            log: vec![("Lisp console: every verb is a registry op, e.g. (body #:name b9 #:plane xy #:shape (box 0.2 0.2) #:at (v 0 1))".into(), true)],
++            console_tab: ConsoleTab::Console,
++            text: String::new(),
++            picks: vec![],
++            joint_local: BTreeMap::new(),
++            trace: vec![],
++            trace_of: None,
++            show_trace: true,
++            step_ms: 0.0,
++            launch_select: None,
++            launch_lisp: None,
 +        }
 +    }
 +}
@@ -638,45 +1683,107 @@ index 00000000..eefe0010
 +
 +/// Replace the Gradiance document with a demo scene (its own document: the CAD design is untouched).
 +pub(crate) fn load(app: &mut SolveApp, demo: &str) {
-+    let src = match demo {
-+        "pendulum" => fixtures::PENDULUM,
-+        "nested" => fixtures::NESTED,
-+        "cross" => fixtures::CROSS,
-+        "globe" => fixtures::GLOBE,
-+        "two-plane" => fixtures::TWO_PLANE,
-+        _ => fixtures::FOUR_BAR,
++    let reg = registry();
++    let mut sess = Session::new(reg.clone());
++    let g = &mut app.gradiance;
++    let lisp = g.lisp.get_or_insert_with(|| Lisp::new(reg));
++    let res = match demo {
++        "pendulum" => fixtures::run_forms(&mut sess, Origin::User, fixtures::PENDULUM).map_err(|e| e.to_string()),
++        "nested" => fixtures::run_forms(&mut sess, Origin::User, fixtures::NESTED).map_err(|e| e.to_string()),
++        "cross" => fixtures::run_forms(&mut sess, Origin::User, fixtures::CROSS).map_err(|e| e.to_string()),
++        "globe" => fixtures::run_forms(&mut sess, Origin::User, fixtures::GLOBE).map_err(|e| e.to_string()),
++        "two-plane" => fixtures::run_forms(&mut sess, Origin::User, fixtures::TWO_PLANE).map_err(|e| e.to_string()),
++        _ => lisp.eval(&mut sess, Origin::User, FOUR_BAR_LISP).map(|_| ()),
 +    };
-+    let mut sess = Session::new(registry());
-+    let status = match fixtures::run_forms(&mut sess, Origin::User, src) {
++    let status = match res {
 +        Ok(()) => format!("loaded {demo}"),
 +        Err(e) => format!("load failed: {e}"),
 +    };
-+    let g = &mut app.gradiance;
++    let _ = lisp.load_library(&sess.doc);
 +    g.sess = Some(sess);
-+    g.sim = None;
 +    g.playing = false;
-+    g.steps = 0;
 +    g.demo = demo.to_owned();
 +    g.status = status;
-+    g.dirty = true;
++    g.sel = None;
++    g.active_frame = None;
 +    g.fit_pending = true;
++    doc_changed(g);
++}
++
++/// The document changed (an op, an undo, a load): everything derived from it restarts.
++fn doc_changed(g: &mut State) {
++    g.sim = None;
++    g.steps = 0;
++    g.dirty = true;
++    g.joint_local.clear();
++    g.trace.clear();
++    if let Some(s) = g.sess.as_ref() {
++        g.text = s.doc.print();
++        if g.sel.is_some_and(|i| !s.doc.nodes.contains_key(&i)) {
++            g.sel = None;
++        }
++        if g.active_frame.is_none_or(|i| !s.doc.nodes.contains_key(&i)) {
++            g.active_frame = s.doc.of_kind("plane").next().map(|p| p.id);
++        }
++    }
 +}
 +
 +fn sim_of(g: &mut State) -> Option<&mut Sim> {
 +    let sess = g.sess.as_ref()?;
 +    if g.sim.is_none() && sess.doc.of_kind("body").next().is_some() {
-+        g.sim = Some(Sim::compile(&sess.doc, PlanarMode::Auto));
++        let sim = Sim::compile(&sess.doc, PlanarMode::Auto);
++        g.joint_local = joint_locals(&sess.doc, &sim);
++        g.sim = Some(sim);
 +    }
 +    g.sim.as_mut()
 +}
 +
++/// Each joint's anchor in its `b` body's local frame, taken at the authored pose, so a marker can follow the body.
++fn joint_locals(doc: &Document, sim: &Sim) -> BTreeMap<NodeId, (NodeId, V3)> {
++    let mut out = BTreeMap::new();
++    for j in doc.of_kind("joint") {
++        let Some(b) = j.refr("b") else { continue };
++        let (Some(h), Some(info)) = (sim.bodies.get(&b), sim.info.get(&b)) else { continue };
++        let body = &sim.world.bodies[*h];
++        let (t, r) = (body.position().translation, body.position().rotation);
++        let t = [t.x as f64, t.y as f64, t.z as f64];
++        let fr = Frame { o: info.frame[0], x: info.frame[1], y: info.frame[2], n: info.frame[3] };
++        let world = match j.get("at").and_then(Sexp::as_list).map(<[_]>::len) {
++            Some(4) => j.v3("at").unwrap_or(t),
++            Some(_) => {
++                let a = j.v2("at").unwrap_or_default();
++                fr.world(a[0], a[1], 0.0)
++            }
++            None => t,
++        };
++        let q = [-(r.x as f64), -(r.y as f64), -(r.z as f64), r.w as f64];
++        out.insert(j.id, (b, quat_rot(q, sub(world, t))));
++    }
++    out
++}
++
 +fn advance(g: &mut State, n: u64) {
++    let t0 = std::time::Instant::now();
 +    let Some(sim) = sim_of(g) else { return };
 +    for _ in 0..n {
 +        sim.step();
 +    }
++    let ms = t0.elapsed().as_secs_f64() * 1000.0 / n.max(1) as f64;
++    g.step_ms = if g.step_ms == 0.0 { ms } else { g.step_ms * 0.9 + ms * 0.1 };
 +    g.steps += n;
 +    g.dirty = true;
++    if let (Some(sim), Some(id)) = (g.sim.as_ref(), g.sel)
++        && let Some(p) = sim.point(id, [0.0; 3])
++    {
++        if g.trace_of != Some(id) {
++            g.trace.clear();
++            g.trace_of = Some(id);
++        }
++        g.trace.push(p);
++        if g.trace.len() > 900 {
++            g.trace.remove(0);
++        }
++    }
 +}
 +
 +/// Once a frame: launch automation, step the sim, rebuild the scene when it changed.
@@ -687,11 +1794,22 @@ index 00000000..eefe0010
 +            if enter(app).is_ok() {
 +                load(app, &demo);
 +                app.gradiance.play_budget = std::env::var("GRADIANCE_PLAY").ok().and_then(|s| s.parse().ok());
++                app.gradiance.launch_select = std::env::var("GRADIANCE_SELECT").ok();
++                app.gradiance.launch_lisp = std::env::var("GRADIANCE_LISP").ok();
++                app.gradiance.show_trace = std::env::var("GRADIANCE_TRACE").is_ok_and(|v| v != "0") || app.gradiance.show_trace;
 +            }
 +        }
 +    }
 +    if !app.gradiance.active {
 +        return;
++    }
++    if let Some(src) = app.gradiance.launch_lisp.take() {
++        panels::eval(&mut app.gradiance, &src);
++    }
++    if let Some(name) = app.gradiance.launch_select.take()
++        && let Some(id) = app.gradiance.sess.as_ref().and_then(|s| s.doc.find(&name))
++    {
++        select(&mut app.gradiance, Some(id));
 +    }
 +    if let Some(n) = app.gradiance.play_budget.take() {
 +        advance(&mut app.gradiance, n);
@@ -721,12 +1839,14 @@ index 00000000..eefe0010
 +fn rebuild(app: &mut SolveApp) {
 +    let g = &mut app.gradiance;
 +    let Some(sess) = g.sess.as_ref() else { return };
-+    let (scene, bounds) = build_scene(&sess.doc, g.sim.as_ref());
++    let cx = SceneCx { sel: g.sel, active: g.active_frame, joint_local: &g.joint_local, trace: if g.show_trace { &g.trace } else { &[] } };
++    let (scene, bounds, picks) = build_scene(&sess.doc, g.sim.as_ref(), &cx);
 +    if let Ok(mut slot) = g.slot.lock() {
 +        *slot = Some(scene);
 +    }
 +    g.key += 1;
 +    g.bounds = bounds;
++    g.picks = picks;
 +    if std::mem::take(&mut g.fit_pending) {
 +        // The first frames still settle the viewport's layout: frame the scene a little later.
 +        g.fit_delay = 12;
@@ -793,13 +1913,37 @@ index 00000000..eefe0010
 +    [n[0] as f32, -n[2] as f32, n[1] as f32]
 +}
 +
-+fn build_scene(doc: &Document, sim: Option<&Sim>) -> (GpuScene, Option<solidcraft_engine::geom::Aabb3>) {
++struct SceneCx<'a> {
++    sel: Option<NodeId>,
++    active: Option<NodeId>,
++    joint_local: &'a BTreeMap<NodeId, (NodeId, V3)>,
++    trace: &'a [V3],
++}
++
++pub(crate) fn select(g: &mut State, id: Option<NodeId>) {
++    if g.sel != id {
++        g.sel = id;
++        g.trace.clear();
++        g.trace_of = None;
++        g.dirty = true;
++    }
++    if let (Some(id), Some(s)) = (id, g.sess.as_ref())
++        && s.doc.nodes.get(&id).is_some_and(|n| n.kind == "plane")
++        && g.active_frame != Some(id)
++    {
++        g.active_frame = Some(id);
++        g.dirty = true;
++    }
++}
++
++fn build_scene(doc: &Document, sim: Option<&Sim>, cx: &SceneCx) -> (GpuScene, Option<solidcraft_engine::geom::Aabb3>, Vec<PickSolid>) {
 +    use cad_values::Vec3;
 +    let mut pen = Pen { sc: GpuScene::default(), lo: [f64::MAX; 3], hi: [f64::MIN; 3] };
 +    let planes: Vec<NodeId> = doc.of_kind("plane").map(|p| p.id).collect();
 +    let eff = analysis::effective(doc).0;
 +    let (minor, major) = (0.05, 0.25);
 +    let mut centres: Vec<(NodeId, V3)> = vec![];
++    let mut picks: Vec<PickSolid> = vec![];
 +    let mut extents: Vec<[f64; 4]> = vec![[-0.35, 0.35, -0.35, 0.35]; planes.len()];
 +
 +    for b in doc.of_kind("body") {
@@ -837,7 +1981,10 @@ index 00000000..eefe0010
 +        let hue = HUES[pi % HUES.len()];
 +        let statics = b.get("motion").and_then(Sexp::as_sym) == Some("static");
 +        let shade = if statics { 0.78 } else { 1.0 };
-+        let fill = [(hue[0] as f64 * shade) as u8, (hue[1] as f64 * shade) as u8, (hue[2] as f64 * shade) as u8, 255];
++        let chosen = cx.sel == Some(b.id);
++        let lift_c = |c: u8| if chosen { (c as f64 * 0.55 + 255.0 * 0.45) as u8 } else { (c as f64 * shade) as u8 };
++        let fill = [lift_c(hue[0]), lift_c(hue[1]), lift_c(hue[2]), 255];
++        let mut planes_of_solid = vec![];
 +        let centre = solid.basis.o;
 +        centres.push((b.id, centre));
 +        for p in &solid.verts {
@@ -850,6 +1997,7 @@ index 00000000..eefe0010
 +        let mut grid = vec![];
 +        for face in &solid.faces {
 +            let nrm = face_normal(face, centre);
++            planes_of_solid.push((nrm, face[0]));
 +            for i in 1..face.len() - 1 {
 +                pen.tri([face[0], face[i], face[i + 1]], nrm, fill, false);
 +            }
@@ -863,9 +2011,10 @@ index 00000000..eefe0010
 +            }
 +            // Face outline.
 +            for i in 0..face.len() {
-+                pen.line(add(face[i], lift), add(face[(i + 1) % face.len()], lift), [12, 16, 24, 255], 1.6);
++                pen.line(add(face[i], lift), add(face[(i + 1) % face.len()], lift), if chosen { [255, 205, 30, 255] } else { [12, 16, 24, 255] }, if chosen { 3.2 } else { 1.6 });
 +            }
 +        }
++        picks.push(PickSolid { id: b.id, planes: planes_of_solid });
 +    }
 +
 +    // Frames: translucent quads (wire sphere for a sphere frame).
@@ -892,8 +2041,9 @@ index 00000000..eefe0010
 +        pen.tri([q[0], q[2], q[3]], fr.n, fill, true);
 +        pen.tri([q[0], q[1], q[2]], mul(fr.n, -1.0), fill, true);
 +        pen.tri([q[0], q[2], q[3]], mul(fr.n, -1.0), fill, true);
++        let (edge, w) = if cx.sel == Some(pid) { ([255, 205, 30, 255], 3.0) } else if cx.active == Some(pid) { ([255, 255, 255, 230], 2.0) } else { ([hue[0], hue[1], hue[2], 200], 1.2) };
 +        for i in 0..4 {
-+            pen.line(q[i], q[(i + 1) % 4], [hue[0], hue[1], hue[2], 200], 1.2);
++            pen.line(q[i], q[(i + 1) % 4], edge, w);
 +        }
 +        // Frame axes at its origin.
 +        pen.line(fr.o, add(fr.o, mul(fr.x, 0.08)), [235, 90, 90, 255], 2.0);
@@ -925,23 +2075,32 @@ index 00000000..eefe0010
 +        }
 +    }
 +
-+    // Joints: a small cross at the anchor, yellow when motorised.
++    // Joints: a small cross at the anchor, yellow when motorised. With a live sim the anchor is carried
++    // by the joint's `b` body (so it follows moving frames and bodies); otherwise the authored point.
 +    for j in doc.of_kind("joint") {
-+        let at = match j.get("at").and_then(Sexp::as_list).map(<[_]>::len) {
++        let authored = match j.get("at").and_then(Sexp::as_list).map(<[_]>::len) {
 +            Some(4) => j.v3("at").unwrap_or_default(),
 +            _ => {
 +                let a = j.v2("at").unwrap_or_default();
 +                [a[0], a[1], 0.0]
 +            }
 +        };
-+        let col = if j.num("motor").is_some() { [250, 220, 60, 255] } else { [245, 245, 250, 255] };
-+        let r = 0.02;
++        let live = sim.zip(cx.joint_local.get(&j.id)).and_then(|(s, (b, l))| s.point(*b, *l));
++        let at = live.unwrap_or(authored);
++        let chosen = cx.sel == Some(j.id);
++        let col = if chosen { [255, 205, 30, 255] } else if j.num("motor").is_some() { [250, 220, 60, 255] } else { [245, 245, 250, 255] };
++        let r = if chosen { 0.035 } else { 0.02 };
 +        for ax in 0..3 {
 +            let mut d = [0.0; 3];
 +            d[ax] = r;
-+            pen.line(sub(at, d), add(at, d), col, 2.2);
++            pen.line(sub(at, d), add(at, d), col, if chosen { 3.2 } else { 2.2 });
 +        }
 +        pen.grow(at);
++    }
++
++    // Motion trace of the selected body's origin.
++    for w in cx.trace.windows(2) {
++        pen.line(w[0], w[1], [255, 140, 60, 235], 1.8);
 +    }
 +
 +    let bounds = (pen.lo[0] <= pen.hi[0]).then(|| {
@@ -950,7 +2109,7 @@ index 00000000..eefe0010
 +        let hi = Vec3::new(a[0].max(b[0]) as f64, a[1].max(b[1]) as f64, a[2].max(b[2]) as f64);
 +        solidcraft_engine::geom::Aabb3 { min: lo, max: hi }
 +    });
-+    (pen.sc, bounds)
++    (pen.sc, bounds, picks)
 +}
 +
 +/// The workspace's ribbon: demos, transport, readout.
@@ -961,6 +2120,7 @@ index 00000000..eefe0010
 +    child.add_space(((rect.height() - 26.0) / 2.0).max(0.0));
 +    let mut load_demo = None;
 +    let (mut toggle, mut reset, mut step, mut fit) = (false, false, false, false);
++    let mut undo: Option<bool> = None;
 +    egui::ScrollArea::horizontal().id_salt("gradiance-ribbon-scroll").auto_shrink([false, true]).show(&mut child, |ui| {
 +        ui.horizontal(|ui| {
 +            ui.label("PHYSICS");
@@ -981,13 +2141,35 @@ index 00000000..eefe0010
 +            step = crate::ui_kit::button(ui, "Step", Button::Small).clicked();
 +            reset = crate::ui_kit::button(ui, "Reset", Button::Small).clicked();
 +            ui.separator();
++            let kind = if app.gradiance.place_tool { Button::SmallSelected } else { Button::Small };
++            if crate::ui_kit::button(ui, "Place body", kind).clicked() {
++                app.gradiance.place_tool = !app.gradiance.place_tool;
++            }
++            let kind = if app.gradiance.show_trace { Button::SmallSelected } else { Button::Small };
++            if crate::ui_kit::button(ui, "Trace", kind).clicked() {
++                app.gradiance.show_trace = !app.gradiance.show_trace;
++                app.gradiance.dirty = true;
++            }
++            if crate::ui_kit::button(ui, "Undo", Button::Small).clicked() {
++                undo = Some(true);
++            }
++            if crate::ui_kit::button(ui, "Redo", Button::Small).clicked() {
++                undo = Some(false);
++            }
++            ui.separator();
 +            let g = &app.gradiance;
 +            let t = g.sim.as_ref().map_or(0.0, Sim::t);
-+            ui.label(format!("t = {t:.2} s   steps {}   {}", g.steps, g.status));
++            ui.label(format!("t = {t:.2} s   steps {}   sim {:.3} ms/step   {}", g.steps, g.step_ms, g.status));
 +        });
 +    });
 +    if let Some(id) = load_demo {
 +        load(app, id);
++    }
++    if let Some(is_undo) = undo
++        && let Some(sess) = app.gradiance.sess.as_mut()
++    {
++        let _ = if is_undo { sess.undo() } else { sess.redo() };
++        doc_changed(&mut app.gradiance);
 +    }
 +    if fit {
 +        app.gradiance.fit_delay = 1;
@@ -1003,6 +2185,49 @@ index 00000000..eefe0010
 +        load(app, &demo);
 +    }
 +    None
++}
++
++/// The viewport's click while the workspace is open: pick a body (or place one with the Place tool).
++pub(crate) fn viewport_input(app: &mut SolveApp, resp: &egui::Response, proj: &crate::viewport::Proj) {
++    let g = &mut app.gradiance;
++    if !g.active || !resp.clicked_by(egui::PointerButton::Primary) {
++        return;
++    }
++    let Some(pos) = resp.interact_pointer_pos() else { return };
++    let (o, d) = proj.ray(pos);
++    // SolidCraft: x, y, z-up, mm  ->  Gradiance: x, y-up, z toward viewer, m.
++    let (o, d) = ([o.x / SCALE, o.z / SCALE, -o.y / SCALE], unit([d.x, d.z, -d.y]));
++    if g.place_tool {
++        panels::place_body(g, o, d);
++    } else {
++        let hit = ray_pick(&g.picks, o, d);
++        g.reveal = hit.is_some();
++        select(g, hit);
++    }
++}
++
++fn ray_pick(picks: &[PickSolid], o: V3, d: V3) -> Option<NodeId> {
++    let mut best: Option<(f64, NodeId)> = None;
++    for p in picks {
++        let (mut t0, mut t1, mut ok) = (f64::NEG_INFINITY, f64::INFINITY, true);
++        for (n, pt) in &p.planes {
++            let (den, num) = (dot(*n, d), dot(*n, sub(*pt, o)));
++            if den.abs() < 1e-12 {
++                if num < 0.0 {
++                    ok = false;
++                    break;
++                }
++            } else if den > 0.0 {
++                t1 = t1.min(num / den);
++            } else {
++                t0 = t0.max(num / den);
++            }
++        }
++        if ok && t0 <= t1 && t1 > 0.0 && best.is_none_or(|b| t0 < b.0) {
++            best = Some((t0, p.id));
++        }
++    }
++    best.map(|b| b.1)
 +}
 diff --git a/crates/ui-egui/src/gradiance_host/geom.rs b/crates/ui-egui/src/gradiance_host/geom.rs
 new file mode 100644
@@ -1203,6 +2428,421 @@ index 00000000..2dd4d882
 +    }
 +    out
 +}
+diff --git a/crates/ui-egui/src/gradiance_host/panels.rs b/crates/ui-egui/src/gradiance_host/panels.rs
+new file mode 100644
+index 00000000..251a3cdf
+--- /dev/null
++++ b/crates/ui-egui/src/gradiance_host/panels.rs
+@@ -0,0 +1,409 @@
++//! Gradiance panels hosted in SolidCraft's panel runtime: the frame tree (in the Browser's place), the
++//! property inspector (the right-hand panel slot), the Lisp console + document text (the bottom row's slot),
++//! and the Place-body tool. Plain egui widgets, themed by SolidCraft's visuals.
++use egui::{RichText, Ui};
++use gradiance_doc::defaults::{RULES, resolve};
++use gradiance_doc::model::{Node, node_sexp};
++
++use super::*;
++
++fn origin_note(n: &Node) -> Option<String> {
++    let by = n.props.get("name").or_else(|| n.props.values().next()).map(|p| &p.by)?;
++    match by {
++        Origin::User => None,
++        Origin::Tool(t) if t == "new-scene" => None,
++        o => Some(format!("#:by {}", o.to_sexp())),
++    }
++}
++
++fn row(ui: &mut Ui, label: &str, note: Option<String>, selected: bool, reveal: bool) -> egui::Response {
++    ui.horizontal(|ui| {
++        let r = ui.selectable_label(selected, label);
++        if let Some(n) = note {
++            ui.label(RichText::new(n).small().weak());
++        }
++        if selected && reveal {
++            r.scroll_to_me(Some(egui::Align::Center));
++        }
++        r
++    })
++    .inner
++}
++
++struct TreeCx<'a> {
++    doc: &'a Document,
++    sel: Option<NodeId>,
++    active: Option<NodeId>,
++    reveal: bool,
++    pick: Option<NodeId>,
++}
++
++fn frame_node(ui: &mut Ui, cx: &mut TreeCx, pid: NodeId, depth: usize) {
++    let doc = cx.doc;
++    let Some(p) = doc.nodes.get(&pid) else { return };
++    if depth > 8 {
++        return;
++    }
++    let sphere = p.get("shape").and_then(Sexp::as_sym) == Some("sphere");
++    let dynamic = p.get("motion").and_then(Sexp::as_sym) == Some("dynamic") || p.get("joint").and_then(Sexp::as_sym) == Some("hinge");
++    let label = format!("{} {}{}{}", if sphere { "sphere" } else { "frame" }, p.name(), if dynamic { " (dyn)" } else { "" }, if cx.active == Some(pid) { "  [active]" } else { "" });
++    let id = ui.make_persistent_id(("gx-frame", pid));
++    let state = egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), id, true);
++    let header = state.show_header(ui, |ui| {
++        if row(ui, &label, origin_note(p), cx.sel == Some(pid), cx.reveal).clicked() {
++            cx.pick = Some(pid);
++        }
++    });
++    header.body(|ui| {
++        for l in doc.of_kind("layer").filter(|l| l.refr("plane") == Some(pid)) {
++            let lbl = format!("layer {}  [{}, {}]", l.name(), l.num("near").unwrap_or(0.0), l.num("far").unwrap_or(0.0));
++            egui::CollapsingHeader::new(lbl).id_salt(("gx-layer", l.id)).default_open(true).show(ui, |ui| {
++                for b in doc.of_kind("body").filter(|b| b.refr("layer") == Some(l.id)) {
++                    let st = if b.get("motion").and_then(Sexp::as_sym) == Some("static") { " (static)" } else { "" };
++                    if row(ui, &format!("body {}{st}", b.name()), origin_note(b), cx.sel == Some(b.id), cx.reveal).clicked() {
++                        cx.pick = Some(b.id);
++                    }
++                    for c in doc.of_kind("plane").filter(|c| c.refr("parent") == Some(b.id)) {
++                        ui.indent(("gx-bc", c.id), |ui| frame_node(ui, cx, c.id, depth + 1));
++                    }
++                }
++            });
++        }
++        for c in doc.of_kind("plane").filter(|c| c.refr("parent") == Some(pid)) {
++            frame_node(ui, cx, c.id, depth + 1);
++        }
++    });
++}
++
++/// The Browser panel's content while the Physics workspace is open.
++pub(crate) fn tree_panel(app: &mut SolveApp, ui: &mut Ui) {
++    let g = &mut app.gradiance;
++    let Some(sess) = g.sess.as_ref() else {
++        ui.label("No Gradiance scene.");
++        return;
++    };
++    let doc = sess.doc.clone();
++    let mut cx = TreeCx { doc: &doc, sel: g.sel, active: g.active_frame, reveal: std::mem::take(&mut g.reveal), pick: None };
++    egui::ScrollArea::vertical().id_salt("gx-tree").auto_shrink([false, false]).show(ui, |ui| {
++        ui.spacing_mut().item_spacing.y = 2.0;
++        let roots: Vec<NodeId> = doc.of_kind("plane").filter(|p| p.refr("parent").is_none_or(|q| !doc.nodes.contains_key(&q))).map(|p| p.id).collect();
++        for r in roots {
++            frame_node(ui, &mut cx, r, 0);
++        }
++        let joints: Vec<&Node> = doc.of_kind("joint").collect();
++        if !joints.is_empty() {
++            egui::CollapsingHeader::new(format!("joints ({})", joints.len())).default_open(true).show(ui, |ui| {
++                for j in joints {
++                    let kind = resolve(&doc, j.id, "kind").map(|x| x.0.to_string()).unwrap_or_default();
++                    let ends = |k: &str| -> String {
++                        match j.get(k) {
++                            Some(Sexp::Sym(s)) => s.clone(),
++                            Some(v) => gradiance_doc::model::as_ref(v).and_then(|i| doc.nodes.get(&i)).map_or("?".into(), Node::name),
++                            None => "world".into(),
++                        }
++                    };
++                    let lbl = format!("{kind} {}  {} - {}", j.name(), ends("a"), ends("b"));
++                    if row(ui, &lbl, origin_note(j), cx.sel == Some(j.id), cx.reveal).clicked() {
++                        cx.pick = Some(j.id);
++                    }
++                }
++            });
++        }
++        let springs: Vec<&Node> = doc.of_kind("spring").collect();
++        if !springs.is_empty() {
++            egui::CollapsingHeader::new(format!("springs ({})", springs.len())).default_open(true).show(ui, |ui| {
++                for sp in springs {
++                    if row(ui, &format!("spring {}", sp.name()), origin_note(sp), cx.sel == Some(sp.id), cx.reveal).clicked() {
++                        cx.pick = Some(sp.id);
++                    }
++                }
++            });
++        }
++        let linkage: Vec<&Node> = ["point", "bar", "driver", "slide"].iter().flat_map(|k| doc.of_kind(k)).collect();
++        if !linkage.is_empty() {
++            egui::CollapsingHeader::new(format!("linkage ({})", linkage.len())).default_open(false).show(ui, |ui| {
++                for n in linkage {
++                    if row(ui, &format!("{} {}", n.kind, n.name()), origin_note(n), cx.sel == Some(n.id), false).clicked() {
++                        cx.pick = Some(n.id);
++                    }
++                }
++            });
++        }
++    });
++    let pick = cx.pick;
++    if let Some(id) = pick {
++        select(g, Some(id));
++    }
++}
++
++fn v3s(p: V3) -> String {
++    format!("({:.3}, {:.3}, {:.3})", p[0], p[1], p[2])
++}
++
++/// The properties panel for the selected node: authored props with their origin, live state, edits as ops.
++pub(crate) fn inspector_panel(app: &mut SolveApp, ui: &mut Ui) {
++    let g = &mut app.gradiance;
++    let (Some(sess), Some(id)) = (g.sess.as_ref(), g.sel) else {
++        ui.add_space(6.0);
++        ui.label(RichText::new("Nothing selected.").weak());
++        ui.label(RichText::new("Click a body in the viewport or a row in the tree.").small().weak());
++        return;
++    };
++    let doc = sess.doc.clone();
++    let Some(n) = doc.nodes.get(&id) else { return };
++    let mut sets: Vec<String> = vec![];
++    let mut delete = false;
++    egui::ScrollArea::vertical().id_salt("gx-insp").auto_shrink([false, false]).show(ui, |ui| {
++        ui.label(RichText::new(format!("{}  {}", n.kind, n.name())).strong());
++        ui.label(RichText::new(format!("node #{id}")).small().weak());
++        ui.separator();
++        // Summary of the interesting authored/derived fields.
++        egui::Grid::new("gx-summary").num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {
++            let kv = |ui: &mut Ui, k: &str, v: String| {
++                ui.label(RichText::new(k).weak());
++                ui.label(v);
++                ui.end_row();
++            };
++            kv(ui, "name", n.name());
++            if n.kind == "body" {
++                let plane = analysis::body_plane(&doc, id).and_then(|p| doc.nodes.get(&p)).map(Node::name).unwrap_or_default();
++                kv(ui, "plane", plane);
++                let layer = n.refr("layer").and_then(|l| doc.nodes.get(&l));
++                kv(ui, "layer", layer.map(Node::name).unwrap_or_else(|| "(plane default)".into()));
++                if let Some((_, near, far)) = analysis::body_band(&doc, id) {
++                    kv(ui, "depth band", format!("[{near:.3}, {far:.3}] m"));
++                }
++                kv(ui, "shape", n.get("shape").map(ToString::to_string).unwrap_or_default());
++                let dens = resolve(&doc, id, "density").map(|d| d.0.to_string()).unwrap_or_default();
++                kv(ui, "density", format!("{dens} kg/m3"));
++            }
++        });
++        if n.kind == "body" {
++            ui.separator();
++            ui.label(RichText::new("Pose (live)").small().weak());
++            let live = g.sim.as_ref().filter(|s| s.bodies.contains_key(&id));
++            match live {
++                Some(sim) => {
++                    let b = &sim.world.bodies[sim.bodies[&id]];
++                    let (t, lv, av) = (b.translation(), b.linvel(), b.angvel());
++                    egui::Grid::new("gx-live").num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {
++                        let kv = |ui: &mut Ui, k: &str, v: String| {
++                            ui.label(RichText::new(k).weak());
++                            ui.monospace(v);
++                            ui.end_row();
++                        };
++                        if let Some((u, v, a)) = sim.plane_pose(id) {
++                            kv(ui, "in plane", format!("u {u:.3}  v {v:.3}  {:.1} deg", a.to_degrees()));
++                        }
++                        kv(ui, "world", v3s([t.x as f64, t.y as f64, t.z as f64]));
++                        kv(ui, "velocity", format!("{} m/s", v3s([lv.x as f64, lv.y as f64, lv.z as f64])));
++                        kv(ui, "ang vel", format!("{:.3} rad/s", av.length()));
++                        kv(ui, "mass", format!("{:.3} kg", b.mass()));
++                    });
++                }
++                None => {
++                    ui.label(RichText::new("authored: at ").weak());
++                    let at = n.v2("at").unwrap_or_default();
++                    ui.monospace(format!("u {:.3}  v {:.3}  {:.1} deg", at[0], at[1], n.num("angle").unwrap_or(0.0).to_degrees()));
++                }
++            }
++            ui.separator();
++            ui.label(RichText::new("Edit (applied as ops)").small().weak());
++            let (mut dens, mut fric) = (resolve(&doc, id, "density").and_then(|d| as_number(&d.0)).unwrap_or(1000.0), resolve(&doc, id, "friction").and_then(|d| as_number(&d.0)).unwrap_or(0.5));
++            ui.horizontal(|ui| {
++                ui.label("density");
++                if ui.add(egui::DragValue::new(&mut dens).speed(5.0).range(1.0..=2.0e4)).drag_stopped() {
++                    sets.push(format!("(set {id} density {dens:.3})"));
++                }
++                ui.label("friction");
++                if ui.add(egui::DragValue::new(&mut fric).speed(0.01).range(0.0..=5.0)).drag_stopped() {
++                    sets.push(format!("(set {id} friction {fric:.3})"));
++                }
++            });
++            ui.horizontal(|ui| {
++                let st = n.get("motion").and_then(Sexp::as_sym) == Some("static");
++                if ui.selectable_label(!st, "dynamic").clicked() && st {
++                    sets.push(format!("(set {id} motion dynamic)"));
++                }
++                if ui.selectable_label(st, "static").clicked() && !st {
++                    sets.push(format!("(set {id} motion static)"));
++                }
++            });
++        }
++        if n.kind == "joint" {
++            if let (Some(sim), Some((b, l))) = (g.sim.as_ref(), g.joint_local.get(&id))
++                && let Some(p) = sim.point(*b, *l)
++            {
++                ui.separator();
++                ui.label(RichText::new("Anchor (live)").small().weak());
++                ui.monospace(v3s(p));
++            }
++        }
++        if n.kind == "plane" {
++            ui.separator();
++            ui.horizontal(|ui| {
++                ui.label("active frame");
++                ui.label(if g.active_frame == Some(id) { "yes" } else { "no" });
++            });
++        }
++        ui.separator();
++        egui::CollapsingHeader::new("All properties").default_open(true).show(ui, |ui| {
++            egui::Grid::new("gx-props").striped(true).num_columns(3).spacing([8.0, 3.0]).show(ui, |ui| {
++                for (k, p) in &n.props {
++                    ui.label(RichText::new(k).weak());
++                    ui.monospace(p.v.to_string());
++                    ui.label(RichText::new(p.by.glyph()).small()).on_hover_text(format!("#:by {}", p.by.to_sexp()));
++                    ui.end_row();
++                }
++                for r in RULES.iter().filter(|r| r.kind == n.kind && !n.props.contains_key(r.key)) {
++                    if let Some((v, src)) = resolve(&doc, id, r.key) {
++                        ui.label(RichText::new(r.key).weak().italics());
++                        ui.monospace(v.to_string());
++                        ui.label(RichText::new("default").small().weak()).on_hover_text(format!("{} - {}", src.label(), r.why));
++                        ui.end_row();
++                    }
++                }
++            });
++        });
++        egui::CollapsingHeader::new("As Lisp").default_open(false).show(ui, |ui| {
++            ui.add(egui::TextEdit::multiline(&mut node_sexp(n).to_string().as_str()).code_editor().desired_rows(3).desired_width(f32::INFINITY));
++        });
++        if n.kind == "body" || n.kind == "joint" || n.kind == "spring" {
++            if ui.button("Delete").clicked() {
++                delete = true;
++            }
++        }
++    });
++    if delete {
++        sets.push(format!("(delete {id})"));
++    }
++    if !sets.is_empty() {
++        let src = sets.join(" ");
++        run_forms_src(g, &src);
++    }
++}
++
++/// Run op forms (no Steel) as one undo step, log them, and restart derived state.
++fn run_forms_src(g: &mut State, src: &str) {
++    let Some(sess) = g.sess.as_mut() else { return };
++    let before = sess.doc.clone();
++    match fixtures::run_forms(sess, Origin::User, src) {
++        Ok(()) => g.log.push((format!("> {src}"), true)),
++        Err(e) => g.log.push((format!("{src}\n{e}"), false)),
++    }
++    if !Arc::ptr_eq(&before, &g.sess.as_ref().map(|s| s.doc.clone()).unwrap_or_else(|| before.clone())) {
++        doc_changed(g);
++    }
++}
++
++/// Evaluate Lisp text against the session (the console, and the launch hook).
++pub(super) fn eval(g: &mut State, src: &str) {
++    let Some(sess) = g.sess.as_mut() else { return };
++    let lisp = g.lisp.get_or_insert_with(|| Lisp::new(sess.reg.clone()));
++    let before = sess.doc.clone();
++    let mut out = lisp.eval(sess, Origin::User, src);
++    if out.as_ref().is_err_and(|e| e.contains("FreeIdentifier")) {
++        // Bare names (`#:plane xy`) are data, not Steel variables: read the forms as plain op calls.
++        if fixtures::run_forms(sess, Origin::User, src).is_ok() {
++            out = Ok("ok (op forms, names resolved by the document)".into());
++        }
++    }
++    g.log.push((format!("> {src}"), true));
++    match out {
++        Ok(v) => g.log.push((v.chars().take(1500).collect(), true)),
++        Err(e) => g.log.push((e, false)),
++    }
++    if !Arc::ptr_eq(&before, &sess.doc) {
++        doc_changed(g);
++    }
++}
++
++/// The Place-body tool: a ray against the active frame (a plane, or a sphere frame), one op.
++pub(super) fn place_body(g: &mut State, ro: V3, rd: V3) {
++    let (Some(sess), Some(pid)) = (g.sess.as_ref(), g.active_frame) else { return };
++    let doc = &sess.doc;
++    let fr = frame_now(doc, g.sim.as_ref(), pid);
++    let n_bodies = doc.of_kind("body").count();
++    let mut name = format!("b{}", n_bodies + 1);
++    let mut k = n_bodies + 1;
++    while doc.find(&name).is_some() {
++        k += 1;
++        name = format!("b{k}");
++    }
++    let snap = |x: f64| (x / 0.005).round() * 0.005;
++    let form = if let Some(r) = sphere_radius(doc, pid) {
++        let oc = sub(ro, fr.o);
++        let (b, c) = (dot(oc, rd), dot(oc, oc) - r * r);
++        let disc = b * b - c;
++        if disc < 0.0 {
++            return;
++        }
++        let p = add(ro, mul(rd, -b - disc.sqrt()));
++        format!("(body #:name {name} #:plane {pid} #:shape (box 0.1 0.1) #:world {} #:density 500)", fmt3(p))
++    } else {
++        let den = dot(rd, fr.n);
++        if den.abs() < 1e-6 {
++            return;
++        }
++        let p = add(ro, mul(rd, dot(sub(fr.o, ro), fr.n) / den));
++        let d = sub(p, fr.o);
++        format!("(body #:name {name} #:plane {pid} #:shape (box 0.1 0.1) #:at (v {:.4} {:.4}) #:density 500)", snap(dot(d, fr.x)), snap(dot(d, fr.y)))
++    };
++    run_forms_src(g, &form);
++    if let Some(id) = g.sess.as_ref().and_then(|s| s.doc.find(&name)) {
++        g.reveal = true;
++        g.sel = None;
++        select(g, Some(id));
++    }
++}
++
++/// The bottom panel: Lisp console, the printed document, and the committed journal.
++pub(crate) fn console_panel(app: &mut SolveApp, ui: &mut Ui) {
++    let g = &mut app.gradiance;
++    ui.horizontal(|ui| {
++        for (t, label) in [(ConsoleTab::Console, "Console"), (ConsoleTab::Document, "Document (Lisp)"), (ConsoleTab::Journal, "History")] {
++            if ui.selectable_label(g.console_tab == t, label).clicked() {
++                g.console_tab = t;
++            }
++        }
++    });
++    ui.separator();
++    match g.console_tab {
++        ConsoleTab::Console => {
++            let input_h = 26.0;
++            let h = (ui.available_height() - input_h).max(30.0);
++            egui::ScrollArea::vertical().id_salt("gx-log").max_height(h).stick_to_bottom(true).auto_shrink([false, false]).show(ui, |ui| {
++                for (l, ok) in &g.log {
++                    let c = if *ok { ui.visuals().text_color() } else { egui::Color32::from_rgb(240, 120, 90) };
++                    ui.label(RichText::new(l).monospace().color(c).size(12.0));
++                }
++            });
++            let mut submit = None;
++            ui.horizontal(|ui| {
++                let r = ui.add(egui::TextEdit::singleline(&mut g.console_in).code_editor().desired_width(ui.available_width()).hint_text("(body #:name b9 #:plane xy #:shape (box 0.2 0.2) #:at (v 0 1))"));
++                if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
++                    submit = Some(std::mem::take(&mut g.console_in));
++                    r.request_focus();
++                }
++            });
++            if let Some(src) = submit.filter(|s| !s.trim().is_empty()) {
++                eval(g, &src);
++            }
++        }
++        ConsoleTab::Document => {
++            egui::ScrollArea::both().id_salt("gx-doc").auto_shrink([false, false]).show(ui, |ui| {
++                ui.add(egui::TextEdit::multiline(&mut g.text.as_str()).code_editor().desired_width(f32::INFINITY).desired_rows(8));
++            });
++        }
++        ConsoleTab::Journal => {
++            egui::ScrollArea::vertical().id_salt("gx-journal").auto_shrink([false, false]).show(ui, |ui| {
++                ui.label(RichText::new("; every committed run, oldest first").small().weak());
++                if let Some(s) = g.sess.as_ref() {
++                    for j in &s.journal {
++                        ui.label(RichText::new(j).monospace().size(12.0));
++                    }
++                }
++            });
++        }
++    }
++}
 diff --git a/crates/ui-egui/src/lib.rs b/crates/ui-egui/src/lib.rs
 index 520a9b83..77e12ff3 100644
 --- a/crates/ui-egui/src/lib.rs
@@ -1239,6 +2879,68 @@ index 520a9b83..77e12ff3 100644
          parts_library::tick(self, ctx);
          file_load::tick(self, ctx);
          dialogs_insert_drawing::tick(self);
+diff --git a/crates/ui-egui/src/panel_runtime/production.rs b/crates/ui-egui/src/panel_runtime/production.rs
+index b7527e48..a283db89 100644
+--- a/crates/ui-egui/src/panel_runtime/production.rs
++++ b/crates/ui-egui/src/panel_runtime/production.rs
+@@ -89,7 +89,7 @@ impl Product {
+             Self::SketchOptions => true,
+             Self::Bom => crate::bom_panel::available(app),
+             Self::DrawingSheets => crate::drawing_workspace::sheets_visible(app),
+-            Self::DrawingInspector => crate::drawing_workspace::inspector_visible(app),
++            Self::DrawingInspector => crate::drawing_workspace::inspector_visible(app) || crate::gradiance_host::active(app),
+             Self::PartsLibrary => app.preferences.library_open,
+         }
+     }
+@@ -198,7 +198,7 @@ impl Product {
+                     && !matches!(app.preferences.drawing_sheets_visibility.as_str(), "legacy" | "off")
+                     && app.session.drawing("drawing.inspect").is_ok()
+             }
+-            Self::DrawingInspector => crate::drawing_workspace::inspector_visible(app),
++            Self::DrawingInspector => crate::drawing_workspace::inspector_visible(app) || crate::gradiance_host::active(app),
+             Self::PartsLibrary => !render && !crate::render_ui::focused(app),
+         }
+     }
+@@ -285,7 +285,7 @@ impl Product {
+                 || matches!(state, crate::agent_chat::State::NeedsAuth | crate::agent_chat::State::Exited | crate::agent_chat::State::Failed);
+         }
+         if self == Self::DrawingInspector {
+-            presentation.title = crate::drawing_workspace::inspector_title(app).into();
++            presentation.title = if crate::gradiance_host::active(app) { "Properties".into() } else { crate::drawing_workspace::inspector_title(app).into() };
+         }
+         if self == Self::Browser && crate::drawing_workspace::active(app) && app.session.drawing("drawing.inspect").is_ok() {
+             presentation.status = Some(tr!(app, "ui.drawing_browser_one_drawing").into());
+@@ -447,6 +447,20 @@ impl Product {
+             }
+             Self::RenderShots | Self::SketchOptions | Self::Bom | Self::DrawingInspector => Vec::new(),
+         };
++        if crate::gradiance_host::active(app) {
++            match self {
++                Self::History => {
++                    presentation.title = "Lisp console".into();
++                    presentation.actions.clear();
++                    presentation.status = None;
++                }
++                Self::Browser => {
++                    presentation.title = "Scene".into();
++                    presentation.status = None;
++                }
++                _ => {}
++            }
++        }
+         presentation
+     }
+     fn empty_presentation(self) -> PanelPresentation {
+@@ -1989,6 +2003,9 @@ impl FramePanelContent for ProductionFrame<'_> {
+             )
+         });
+         match product {
++            Product::Browser if crate::gradiance_host::active(self.app) => crate::gradiance_host::tree_panel(self.app, ui),
++            Product::DrawingInspector if crate::gradiance_host::active(self.app) => crate::gradiance_host::inspector_panel(self.app, ui),
++            Product::History if crate::gradiance_host::active(self.app) => crate::gradiance_host::console_panel(self.app, ui),
+             Product::Browser => crate::browser::panel_contents(self.app, ui),
+             Product::DrawingSheets => crate::drawing_workspace::sheets_section(self.app, ui),
+             Product::DrawingInspector => crate::drawing_workspace::inspector_contents(self.app, ui),
 diff --git a/crates/ui-egui/src/toolbar.rs b/crates/ui-egui/src/toolbar.rs
 index cdd0f053..7e1d5c19 100644
 --- a/crates/ui-egui/src/toolbar.rs
@@ -1272,10 +2974,18 @@ index cdd0f053..7e1d5c19 100644
              return crate::plugin_workspaces::ribbon(app, ui, Rect::from_min_max(pos2(ribbon_left, r.top()), r.max), folded);
          }
 diff --git a/crates/ui-egui/src/viewport.rs b/crates/ui-egui/src/viewport.rs
-index 05f4a90e..be147c97 100644
+index 05f4a90e..f0c779d7 100644
 --- a/crates/ui-egui/src/viewport.rs
 +++ b/crates/ui-egui/src/viewport.rs
-@@ -12248,8 +12248,8 @@ fn show_view(app: &mut SolveApp, ui: &mut egui::Ui) {
+@@ -11972,6 +11972,7 @@ fn show_view(app: &mut SolveApp, ui: &mut egui::Ui) {
+         app.preview.rolled_back = preview_should_roll_back(app, preview_held, platform, busy_dragging);
+     }
+     let proj = projection(app, rect);
++    crate::gradiance_host::viewport_input(app, &resp, &proj);
+     let skip_picking = crate::pattern_skip::active(app);
+     let skip_markers = crate::pattern_skip::project(app, &proj);
+     if let Ok(mut cache) = app.viewport.display.lock() {
+@@ -12248,8 +12249,8 @@ fn show_view(app: &mut SolveApp, ui: &mut egui::Ui) {
              sketch_slot: app.viewport.sketch_slot.clone(),
              hl_key: app.viewport.hl_key,
              hl_slot: app.viewport.hl_slot.clone(),

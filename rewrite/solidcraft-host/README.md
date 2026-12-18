@@ -73,8 +73,27 @@ metres) -> SolidCraft (x, -z, y) in millimetres (x1000), so Gradiance's ground i
    = "PLUGIN"` plus an `active` flag). A proper layout (`layout.workspace.select`) with Gradiance panels (frame tree,
    inspector, nogoods, console) is the natural step-2 form.
 
-## Not in step 1
+## Not in step 1 (kept for history; step 2 below fixes several)
 
 No authoring tools (box/pin/linkage/frame/spring tools), no picking/selection, no inspector/console panels, no Lisp,
 joint markers are drawn at their authored anchors (they do not follow moving frames), traces and synthesis are not shown,
 no K-rung play (only bodies/Sim play). The sim runs on the UI thread.
+
+## Step 2: panels, picking, Lisp console
+
+Commit `ab45f362` on branch `gradiance-host` (patch is `fd0647f8..HEAD`). New: `gradiance_host/panels.rs`; hooks in
+`panel_runtime/production.rs`, `viewport.rs`; `gradiance-lisp` (steel-core 0.8.3) added as a path dep (+~490 lock lines, no existing crate bumped).
+
+| feature | how |
+|---|---|
+| Frame tree (frames -> layers -> bodies, nested frames under bodies, joints, springs, linkage; `#:by macro:four-bar` notes) | replaces the Browser panel body while Physics is active (`Product::Browser` arm; title "Scene") |
+| Properties inspector (name/plane/layer/band/shape/density, live pose, velocity, mass, all props with origin, defaults; density/friction/motion edits and Delete go through ops) | reuses the `DrawingInspector` right-hand panel slot (visible/available while Physics is active) |
+| Lisp console, printed document tab, journal tab | reuses the `History` bottom-row slot ("Lisp console"; resize it with `engine.execute panel.resize`, it opens thin). Steel on the UI thread; a form that fails with FreeIdentifier is retried as plain op forms so `#:plane xy` (bare names) works |
+| Click picking + highlight | `viewport::viewport_input` hook; ray (SolidCraft mm/z-up -> Gradiance) vs each body's convex face planes; selection synced with the tree, yellow outline |
+| Joint markers follow | each joint's anchor is stored in its `b` body's local frame at compile time and mapped through the live body pose |
+| Motion trace of the selected body | polyline of the body origin per sim step (toggle "Trace") |
+| Place body | ribbon toggle; ray vs the active frame (plane or sphere), snaps 5 mm, one op |
+
+Launch automation for screenshots: `GRADIANCE_SELECT=<node name>`, `GRADIANCE_LISP='<forms>'`, `GRADIANCE_TRACE=1`.
+The "Four-bar" demo is now a body-built mechanism authored by a Lisp macro (the old skeleton fixture drew nothing in the sim).
+Build hazard: `-j2` was OOM-killed on `solidcraft-engine`; use `-j1` (cold ~30 min, incremental ui-egui ~13 min).
