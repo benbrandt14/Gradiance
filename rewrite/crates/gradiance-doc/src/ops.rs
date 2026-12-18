@@ -245,9 +245,41 @@ fn point_xy(doc: &Document, id: NodeId) -> Option<[f64; 2]> {
 /// The core edit vocabulary. Query ops live in `gradiance-engine`.
 pub fn core_registry() -> Registry {
     let mut r = Registry::default();
-    r.add("plane", OpKind::Edit, "(plane #:name s #:origin (v x y z) #:normal (v x y z) #:xaxis (v x y z))", "A simulation plane: a frame bodies are held on.", |c| {
-        let p = props_from_kw(&c.args, &["origin", "normal", "xaxis", "attach"]);
+    r.add("plane", OpKind::Edit, "(plane #:name s #:origin (v x y z) #:normal (v x y z) #:xaxis (v x y z) #:parent plane-or-body #:motion fixed|dynamic #:mass kg #:inertia (v ix iy iz) #:joint fixed|hinge #:axis (v x y z) #:pivot (v x y z) #:spin rad/s)", "A frame: a plane bodies are held on. It is a body of the one world (S-11): fixed (default) or dynamic; `#:parent` hangs it on another frame or on a body (fixed joint, or a hinge about `#:axis` through `#:pivot`).", |c| {
+        let mut p = props_from_kw(&c.args, &["origin", "normal", "xaxis", "attach", "motion", "mass", "inertia", "joint", "axis", "pivot", "spin"]);
+        if let Some(par) = c.kw_node("parent")? {
+            p.push(("parent", refv(par)));
+        }
         Ok(json!(add_with(c, "plane", p, vec![])))
+    });
+    r.add("sphere-frame", OpKind::Edit, "(sphere-frame name #:center (v x y z) #:radius m #:normal (v) #:xaxis (v) #:parent plane-or-body #:motion fixed|dynamic #:mass kg #:inertia (v) #:joint fixed|hinge #:axis (v) #:pivot (v) #:spin rad/s)", "A spherical frame: bodies placed on it are held by a spherical joint to its centre. Its layers are radial shells (band = outward radial offset from the surface). Also adds a default shell layer `<name>.shell` [0, 0.02].", |c| {
+        let name = c.args.pos.first().cloned().or_else(|| c.args.kw.get("name").cloned()).ok_or_else(|| c.err("needs a name"))?;
+        let radius = c.args.kw_num("radius").ok_or_else(|| c.err("needs #:radius"))?;
+        let mut p = props_from_kw(&c.args, &["normal", "xaxis", "motion", "mass", "inertia", "joint", "axis", "pivot", "spin"]);
+        p.push(("origin", c.args.kw.get("center").cloned().unwrap_or_else(|| crate::model::v3(0.0, 0.0, 0.0))));
+        p.push(("shape", Sexp::sym("sphere")));
+        p.push(("radius", Sexp::Num(radius)));
+        let nm = match &name { Sexp::Sym(s) | Sexp::Str(s) => s.clone(), o => o.to_string() };
+        p.push(("name", name));
+        if let Some(par) = c.kw_node("parent")? {
+            p.push(("parent", refv(par)));
+        }
+        let id = c.doc.add("plane", p, c.origin.clone());
+        c.doc.add("layer", vec![("name", Sexp::Str(format!("{nm}.shell"))), ("plane", refv(id)), ("near", Sexp::Num(0.0)), ("far", Sexp::Num(0.02))], c.origin.clone());
+        Ok(json!(id))
+    });
+    r.add("spring", OpKind::Edit, "(spring a b #:at-a (v x y z) #:at-b (v x y z) #:rest m #:k N/m #:damping Ns/m)", "A linear spring between two bodies (or `ground`), anchored at world points (default: body centres), lowered as an explicit force each step (rapier's SpringJoint is dissipative, S-10). Rest length defaults to the authored anchor distance.", |c| {
+        let end = |c: &OpCtx, i: usize| -> Result<Sexp, OpError> {
+            match c.args.pos.get(i) {
+                Some(Sexp::Sym(s)) if s == "ground" => Ok(Sexp::sym("ground")),
+                Some(_) => Ok(refv(c.pos_node(i)?)),
+                None => Err(c.err("needs two ends")),
+            }
+        };
+        let (a, b) = (end(c, 0)?, end(c, 1)?);
+        let mut p = vec![("a", a), ("b", b)];
+        p.extend(props_from_kw(&c.args, &["at-a", "at-b", "rest", "k", "damping"]));
+        Ok(json!(add_with(c, "spring", p, vec![])))
     });
     r.add("layer", OpKind::Edit, "(layer #:name s #:plane p #:near m #:far m)", "A named depth slab on a plane family. Depth is collision layer.", |c| {
         let plane = c.kw_node("plane")?.ok_or_else(|| c.err("needs #:plane"))?;
@@ -294,13 +326,18 @@ pub fn core_registry() -> Registry {
         p.extend(props_from_kw(&c.args, &["speed"]));
         Ok(json!(add_with(c, "driver", p, vec![])))
     });
-    r.add("body", OpKind::Edit, "(body #:layer l #:shape (box w h)|(circle r) #:at (v x y) #:angle a #:density d #:motion static|dynamic #:freedom planar|free)", "A body: a profile extruded over its layer's slab, or a primitive.", |c| {
-        let layer = match c.kw_node("layer")? {
-            Some(l) => l,
-            None => c.doc.of_kind("layer").next().map(|n| n.id).ok_or_else(|| c.err("no layer"))?,
+    r.add("body", OpKind::Edit, "(body #:layer l | #:plane p #:shape (box w h)|(circle r)|(capsule len r) #:at (v u v) #:world (v x y z) #:angle a #:vel (v u v) #:density d #:motion static|dynamic #:freedom planar|free)", "A body: its profile extruded over its layer's band at its true depth. `#:plane` takes the plane's first layer. On a sphere frame `#:at` is (lon lat) in radians, or `#:world` a point projected onto the sphere.", |c| {
+        let found = c.kw_node("plane")?.and_then(|pl| c.doc.of_kind("layer").find(|l| l.refr("plane") == Some(pl)).map(|l| l.id));
+        let layer = match (c.kw_node("layer")?, c.kw_node("plane")?) {
+            (Some(l), _) => l,
+            (None, Some(pl)) => match found {
+                Some(l) => l,
+                None => c.doc.add("layer", vec![("plane", refv(pl)), ("near", Sexp::Num(0.0)), ("far", Sexp::Num(0.02))], Origin::Infer("default-layer".into())),
+            },
+            (None, None) => c.doc.of_kind("layer").next().map(|n| n.id).ok_or_else(|| c.err("no layer"))?,
         };
         let mut p = vec![("layer", refv(layer))];
-        p.extend(props_from_kw(&c.args, &["shape", "at", "angle", "density", "friction", "restitution", "motion", "freedom", "near", "far"]));
+        p.extend(props_from_kw(&c.args, &["shape", "at", "angle", "density", "friction", "restitution", "motion", "freedom", "near", "far", "world", "vel"]));
         if !c.args.kw.contains_key("shape") {
             return Err(c.err("needs #:shape"));
         }

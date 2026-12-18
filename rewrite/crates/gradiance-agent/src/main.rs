@@ -1,7 +1,7 @@
 //! `gx`: the CLI and MCP surface. Same registry, same session type as the UI.
 //!
 //!   gx ops                                  catalog (generated from the registry)
-//!   gx fixture four-bar|two-plane|pendulum  print a fixture scene (canonical text)
+//!   gx fixture four-bar|two-plane|pendulum|nested|cross|globe  print a fixture scene (canonical text)
 //!   gx check  <scene.gx>                    the `check` envelope
 //!   gx query  <scene.gx> <op> [lisp args]   any query op, e.g. `trace P #:samples 60`
 //!   gx eval   <scene.gx> <lisp>             run Lisp, print the new canonical scene
@@ -17,7 +17,7 @@ use std::io::{BufRead, Write};
 fn load(path: &str) -> Result<Session, String> {
     let mut s = Session::new(registry());
     let text = match path {
-        "four-bar" | "two-plane" | "pendulum" => fixture(path)?,
+        "four-bar" | "two-plane" | "pendulum" | "nested" | "cross" | "globe" => fixture(path)?,
         _ => std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?,
     };
     let doc = Document::read(&text).map_err(|e| e.to_string())?;
@@ -31,6 +31,9 @@ fn fixture(name: &str) -> Result<String, String> {
         "four-bar" => fixtures::FOUR_BAR,
         "two-plane" => fixtures::TWO_PLANE,
         "pendulum" => fixtures::PENDULUM,
+        "nested" => fixtures::NESTED,
+        "cross" => fixtures::CROSS,
+        "globe" => fixtures::GLOBE,
         _ => return Err(format!("no fixture {name}")),
     };
     fixtures::run_forms(&mut s, Origin::User, src).map_err(|e| e.to_string())?;
@@ -80,7 +83,7 @@ fn tool_list() -> Json {
     json!([
         {"name": "ops", "description": "The operation catalog: every edit and query op with its signature.", "inputSchema": {"type": "object", "properties": {}}},
         {"name": "scene", "description": "The current scene as canonical s-expression text (data-only; also valid Steel).", "inputSchema": {"type": "object", "properties": {}}},
-        {"name": "open", "description": "Replace the scene with canonical text, or a fixture name (four-bar, two-plane, pendulum).", "inputSchema": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]}},
+        {"name": "open", "description": "Replace the scene with canonical text, or a fixture name (four-bar, two-plane, pendulum, nested, cross, globe).", "inputSchema": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]}},
         {"name": "query", "description": "Run a question-shaped query op ({op, args, kwargs}): check, trace, grashof, range-of-motion, rollout, verify-trace, synthesize. Returns the envelope: evaluator, result, assumed, nogoods, warnings, provenance.", "inputSchema": call},
         {"name": "call", "description": "Invoke one registry op directly ({op, args, kwargs, dry_run?}) as one undo step. dry_run applies to a copy and reports the resulting check. No Lisp is involved.", "inputSchema": {"type": "object", "properties": {"op": {"type": "string"}, "args": {"type": "array"}, "kwargs": {"type": "object"}, "dry_run": {"type": "boolean"}}, "required": ["op"]}},
         {"name": "batch", "description": "A list of calls ({op, args, kwargs}) committed as ONE undo step, or not at all.", "inputSchema": {"type": "object", "properties": {"calls": {"type": "array", "items": call}, "dry_run": {"type": "boolean"}}, "required": ["calls"]}},

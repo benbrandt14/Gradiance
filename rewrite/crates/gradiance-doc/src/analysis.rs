@@ -107,6 +107,11 @@ pub fn nogoods(doc: &Document) -> Vec<Nogood> {
         if family_of(doc, pa) == family_of(doc, pb) {
             continue;
         }
+        // S-11: a spherical joint (and a spring, which is not a joint node)
+        // across non-parallel frames is consistent in 3D; hinge/slider/weld are not.
+        if resolve(doc, j.id, "kind").and_then(|(v, _)| v.as_sym().map(str::to_owned)).as_deref() == Some("spherical") {
+            continue;
+        }
         let fa = resolve(doc, a, "freedom");
         let fb = resolve(doc, b, "freedom");
         let planar = |f: &Option<(Sexp, Source)>| f.as_ref().is_some_and(|(v, _)| v.as_sym() == Some("planar"));

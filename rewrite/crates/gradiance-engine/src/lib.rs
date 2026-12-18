@@ -36,6 +36,13 @@ pub fn envelope(doc: &Document, evaluator: &str, result: Json, extra: Json) -> J
     e
 }
 
+/// K (the skeleton lowering) knows nothing of frame dynamics: it lowers every
+/// frame as fixed at its authored pose. Say so when a scene has dynamic ones.
+pub fn frame_dynamics_warning(doc: &Document) -> Option<String> {
+    let dyn_n = doc.of_kind("plane").filter(|p| p.get("motion").and_then(|s| s.as_sym()) == Some("dynamic") || p.get("joint").and_then(|s| s.as_sym()) == Some("hinge")).count();
+    (dyn_n > 0).then(|| format!("{dyn_n} dynamic frame(s): the kinematic rung (K) lowers frames as fixed at their authored pose and ignores frame motion; only L (rollout) simulates them"))
+}
+
 pub fn check(doc: &Document) -> Json {
     let lo = skeleton::lower(doc);
     let mut free = lo.sys.clone();
@@ -60,6 +67,7 @@ pub fn check(doc: &Document) -> Json {
     });
     let sim = Sim::compile(doc, PlanarMode::Auto);
     warnings.extend(sim.warnings.clone());
+    warnings.extend(frame_dynamics_warning(doc));
     json!({
         "mobility": {"free": m_free.dof, "driven": m.dof, "unknowns": m.unknowns, "rows": m.rows, "rank": m.rank, "redundant": m.redundant},
         "four_bar": fb,
@@ -136,6 +144,7 @@ pub fn registry() -> Arc<Registry> {
         let mut series: Vec<(NodeId, Vec<[f64; 3]>)> = rec.iter().map(|id| (*id, vec![])).collect();
         let mut e0 = None;
         let mut emax = f64::MIN;
+        let (mut emin, mut elast, mut dmax, mut tmax) = (f64::MAX, 0.0f64, 0.0f64, 0.0f64);
         let mut stopped = Json::Null;
         let per_s = (1.0 / sim.world.integration_parameters.dt as f64).round() as u64;
         for k in 0..steps {
@@ -143,6 +152,13 @@ pub fn registry() -> Arc<Registry> {
             let e = sim.energy();
             e0.get_or_insert(e);
             emax = emax.max(e);
+            emin = emin.min(e);
+            elast = e;
+            if k % 4 == 0 {
+                let (d, t) = sim.planar_drift();
+                dmax = dmax.max(d);
+                tmax = tmax.max(t);
+            }
             for (id, s) in &mut series {
                 if let Some(p) = sim.point(*id, [0.0; 3]) {
                     s.push(p);
@@ -182,12 +198,16 @@ pub fn registry() -> Arc<Registry> {
             }
         }
         let mut warnings: Vec<String> = sim.warnings.clone();
+        let nan = sim.world.bodies.iter().any(|(_, b)| !b.translation().is_finite());
+        if nan {
+            warnings.push("NaN/inf in body state".into());
+        }
         let (drift, tilt) = sim.planar_drift();
         if drift > 1e-4 || tilt > 0.01 {
             warnings.push(format!("planar-drift {drift:.2e} m, tilt {tilt:.3} deg"));
         }
         let e0 = e0.unwrap_or(0.0);
-        Ok(envelope(c.doc, "live", json!({"t_end": sim.t(), "steps": sim.steps, "summary": summary, "energy": {"start": e0, "max": emax}, "wall_ms": t0.elapsed().as_secs_f64()*1e3, "series_len": series.first().map(|s| s.1.len())}), json!({
+        Ok(envelope(c.doc, "live", json!({"t_end": sim.t(), "steps": sim.steps, "summary": summary, "energy": {"start": e0, "max": emax, "min": emin, "end": elast}, "planar_drift_max_m": dmax, "tilt_max_deg": tmax, "group_bits": sim.group_bits, "hooked_colliders": sim.hooked, "wall_ms": t0.elapsed().as_secs_f64()*1e3, "series_len": series.first().map(|s| s.1.len())}), json!({
             "stopped_by": stopped, "expect": expect, "warnings": warnings,
             "provenance": {"scene_hash": c.doc.hash(), "rapier": RAPIER, "dt": sim.world.integration_parameters.dt, "seed": 0, "determinism": "local (no enhanced-determinism)", "state_hashes_per_s": hashes}})))
     });
@@ -203,8 +223,8 @@ pub fn registry() -> Arc<Registry> {
         for _ in 0..steps {
             sim.step();
             if let Some(mut p) = sim.point(id, [0.0; 3]) {
-                // Planar bodies sit at the family's mid slab in the sim (DR-5);
-                // compare in the plane, not in raw world z.
+                // S-11: sim z is drawn z (bodies sit at their band's mid depth),
+                // while K traces live in the plane (depth 0): compare in-plane.
                 if let Some(info) = sim.info.get(&id).filter(|i| i.planar) {
                     let n = info.frame[3];
                     let off = (0..3).map(|k| (p[k] - info.frame[0][k]) * n[k]).sum::<f64>();
@@ -217,7 +237,7 @@ pub fn registry() -> Arc<Registry> {
                 path.push(p);
             }
         }
-        Ok(envelope(c.doc, "kinematic vs live", json!({"max_deviation_m": worst, "k_samples": kt.pts.len(), "l_samples": path.len(), "k_full_cycle": kt.full_cycle}), json!({})))
+        Ok(envelope(c.doc, "kinematic vs live", json!({"max_deviation_m": worst, "k_samples": kt.pts.len(), "l_samples": path.len(), "k_full_cycle": kt.full_cycle}), json!({"warnings": frame_dynamics_warning(c.doc).into_iter().collect::<Vec<_>>()})))
     });
     r.add("synthesize", OpKind::Query, "(synthesize #:target ((x y) ...) #:top 8)", "Ranked linkage candidates across families whose coupler curve fits the target (atlas + refinement).", |c| {
         let target = c.args.kw.get("target").map(pts_arg).unwrap_or_default();

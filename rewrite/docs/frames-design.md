@@ -91,3 +91,12 @@ Within one frame, collision layer ≡ depth band (the current rule). With a **bo
 2. **Layers:** are discrete, named layers per frame acceptable? The current continuous bands would become sets of layers. And what is a realistic maximum per frame, 4, 8 or 16?
 3. **How common is cross-frame interaction** in the scenes you picture? Occasional (a ball passing between two mechanisms on different planes) favours R3's promotion. Pervasive (stacking across frames, frames nested on frames) favours R1.
 4. **Light frames under heavy contents** (a tray carrying a load, a vehicle carrying a mechanism): must they be stiff and stable? This decides whether explicit coupling (R2) is acceptable at all.
+
+## Owner answers (2026-12-18), and the resulting design for the spike
+
+1. **Spherical frames:** bodies moving on a sphere's surface (the simpler case). Each body gets a spherical joint to the frame's centre body.
+2. **Layers:** a limited number of discrete layers is fine, but layers keep **continuous depth**, because that is what makes the tool more than 2D. → **R1 with true-depth geometry.** A body's collider is its profile extruded over its layer's real band. Disjoint bands therefore separate geometrically, and partly overlapping bands collide as real 3D. Collision groups are used only so that adjacent layers, whose bands touch, don't collide. Sim depth equals drawn depth, and mass comes from the true volume. Slabs and the depth hook leave the default path.
+3. **Cross-frame interaction is both occasional and pervasive.** The workflow is a 3D construction-plane, physics-authoring workflow: frames are children of other frames, or are anchored to a body on another frame. → **Frames are bodies in a hierarchy, all in one world.** A frame is fixed or dynamic (never kinematic). A child frame is jointed to its parent frame's body. A frame anchored to a body uses that body.
+4. **Light frames under heavy loads:** this is accepted as a trade-off. True 3D bodies with constraints are simpler to develop for the spike. → R1. Stability limits are measured, not designed away.
+
+Implementation: brief S-11 (`docs/spikes/S-11.md`).

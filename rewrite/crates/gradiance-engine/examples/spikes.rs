@@ -5,7 +5,6 @@ use gradiance_doc::model::{Document, Origin, refv, v2, v3};
 use gradiance_doc::{Session, Sexp};
 use gradiance_engine::{fixtures, registry};
 use gradiance_sim::{PlanarMode, Sim};
-use rapier3d::prelude::ActiveHooks;
 use std::time::Instant;
 
 fn box_body(d: &mut Document, layer: u64, w: f64, h: f64, at: [f64; 2], extra: Vec<(&str, Sexp)>) -> u64 {
@@ -81,12 +80,8 @@ fn s2() -> String {
     }
     let mut timings = vec![];
     for hooks in [true, false] {
-        let mut sim = Sim::compile(&big, PlanarMode::Auto);
-        if !hooks {
-            for (_, c) in sim.world.colliders.iter_mut() {
-                c.set_active_hooks(ActiveHooks::empty());
-            }
-        }
+        // S-11: hook-on-everything (the S-2 design) vs groups (default; geometry does the rest).
+        let mut sim = Sim::compile_opts(&big, PlanarMode::Auto, gradiance_sim::SimOpts { filter: if hooks { gradiance_sim::FilterMode::Hook } else { gradiance_sim::FilterMode::Groups }, ..Default::default() });
         for _ in 0..60 {
             sim.step();
         }

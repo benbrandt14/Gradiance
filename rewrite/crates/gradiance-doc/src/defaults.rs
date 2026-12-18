@@ -93,7 +93,7 @@ pub fn assumptions(doc: &Document) -> Vec<Assumption> {
         }
         for (k, p) in &n.props {
             // Structural keys (names, wiring, frames) are not premises.
-            let structural = matches!(k.as_str(), "name" | "plane" | "a" | "b" | "bar" | "point" | "origin" | "normal" | "xaxis" | "from");
+            let structural = matches!(k.as_str(), "name" | "plane" | "a" | "b" | "bar" | "point" | "origin" | "normal" | "xaxis" | "from" | "parent");
             if let (false, Origin::Infer(rule) | Origin::Tool(rule)) = (structural, &p.by) {
                 out.push(Assumption { node: n.id, name: n.name(), key: k.clone(), value: p.v.to_string(), source: p.by.to_sexp().to_string(), why: format!("set by {rule}") });
             }
